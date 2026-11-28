@@ -2,6 +2,12 @@
 
 # GitHub Reusable Workflow: Go Continuous Integration
 
+<div align="center">
+  <img src="../logo.svg" width="60px" align="center" alt="Go Continuous Integration" />
+</div>
+
+---
+
 <!-- header:end -->
 
 <!-- jscpd:ignore-start -->
