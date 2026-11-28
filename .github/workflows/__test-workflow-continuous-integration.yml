@@ -20,7 +20,7 @@ jobs:
           test-coverage: lcov.info
           command: test:ci
           arguments: '["tests/config.test.cjs"]'
-          coverage: "true"
+          coverage: "false"
   fixture:
     uses: $/.github/workflows/continuous-integration.yml
     permissions:

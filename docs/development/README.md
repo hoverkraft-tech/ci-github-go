@@ -118,3 +118,7 @@ job checks every producer and reporting with `check-jobs`. Failed native tests
 fail the producer, while valid reports can still be published successfully.
 Unexpected skips fail the gate. Configure explicitly allowed conditional skips
 in the caller; the reporting workflow owns no skip policy.
+
+The Node contract suites execute inline workflow scripts; they retain JUnit results
+without requesting an empty JavaScript coverage measurement. The language fixture
+collects application coverage on its primary runtime.

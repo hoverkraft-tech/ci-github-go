@@ -84,6 +84,7 @@ jobs:
       - test-action-build
       - reports
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@85351002dc2303c4a70233197edcadb20b1cb90e # PR #683 (unreleased)
