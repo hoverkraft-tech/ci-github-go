@@ -6,6 +6,7 @@ jobs:
   configuration:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -13,18 +14,19 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Assert - Workflow configuration tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@191d7230d57982bfc11d57f68b005f386a6d7fbf # 3.1.1
+        uses: hoverkraft-tech/ci-github-nodejs/actions/test@64899fdf0e6164bf96c679ed574b5c9cd13f2a99 # PR #624 (unreleased)
         with:
+          test-results: junit.xml
+          test-coverage: lcov.info
           command: test:ci
           arguments: '["tests/config.test.cjs"]'
-          coverage: none
-          comment: "false"
+          coverage: "true"
   fixture:
     uses: $/.github/workflows/continuous-integration.yml
     permissions:
+      actions: read
       contents: read
       id-token: write
-      actions: read
     with:
       working-directory: tests/go-project
       test: '{"coverage":true}'
@@ -33,9 +35,9 @@ jobs:
   checks-disabled:
     uses: $/.github/workflows/continuous-integration.yml
     permissions:
+      actions: read
       contents: read
       id-token: write
-      actions: read
     with:
       checks: false
       working-directory: must-not-exist

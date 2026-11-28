@@ -7,8 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: read
       actions: read
+      contents: read
     outputs:
       artifact-id: ${{ steps.check.outputs.report-artifact-id }}
     steps:
@@ -18,12 +18,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
         name: Arrange - Check out the repository
       - name: Assert - Action contract tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@191d7230d57982bfc11d57f68b005f386a6d7fbf # 3.1.1
+        uses: hoverkraft-tech/ci-github-nodejs/actions/test@64899fdf0e6164bf96c679ed574b5c9cd13f2a99 # PR #624 (unreleased)
         with:
+          test-results: junit.xml
+          test-coverage: lcov.info
           command: test:ci
           arguments: '["actions/test/action.test.cjs"]'
-          coverage: none
-          comment: "false"
+          coverage: "false"
       - uses: $/actions/setup-go
         with:
           working-directory: tests/go-project

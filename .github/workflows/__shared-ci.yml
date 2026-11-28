@@ -4,14 +4,14 @@ name: Internal - Common Continuous Integration tasks
 permissions: {}
 jobs:
   linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@57ec4a8bf0ab9ea52beea725b5e59895ed39f4f2 # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@85351002dc2303c4a70233197edcadb20b1cb90e # PR #683 (unreleased)
     permissions:
+      actions: read
       contents: read
       statuses: write
       issues: write
       packages: read
       pull-requests: write
-      actions: read
       security-events: write
     with:
       linter-env: |
@@ -21,14 +21,14 @@ jobs:
   test:
     uses: $/.github/workflows/__test-workflow-continuous-integration.yml
     permissions:
+      actions: read
       contents: read
       id-token: write
-      actions: read
   test-action-setup-go:
     uses: $/.github/workflows/__test-action-setup-go.yml
     permissions:
-      contents: read
       actions: read
+      contents: read
   test-action-lint:
     uses: $/.github/workflows/__test-action-lint.yml
     permissions:
@@ -42,15 +42,16 @@ jobs:
   test-action-audit:
     uses: $/.github/workflows/__test-action-audit.yml
     permissions:
-      contents: read
       actions: read
+      contents: read
   test-action-build:
     uses: $/.github/workflows/__test-action-build.yml
     permissions:
-      contents: read
       actions: read
+      contents: read
+
   reports:
-    if: ${{ !cancelled() }}
+    if: always()
     needs:
       - linter
       - test
@@ -59,7 +60,7 @@ jobs:
       - test-action-test
       - test-action-audit
       - test-action-build
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@57ec4a8bf0ab9ea52beea725b5e59895ed39f4f2 # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@85351002dc2303c4a70233197edcadb20b1cb90e # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -69,3 +70,22 @@ jobs:
       security-events: write
     with:
       job-results: ${{ toJSON(needs) }}
+
+  complete:
+    name: CI complete
+    if: always()
+    needs:
+      - linter
+      - test
+      - test-action-setup-go
+      - test-action-lint
+      - test-action-test
+      - test-action-audit
+      - test-action-build
+      - reports
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@85351002dc2303c4a70233197edcadb20b1cb90e # PR #683 (unreleased)
+        with:
+          job-results: ${{ toJSON(needs) }}

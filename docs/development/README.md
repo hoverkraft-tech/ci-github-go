@@ -2,9 +2,8 @@
 
 Install Node.js from `.node-version`, npm, Go, a C compiler and golangci-lint v2, and Docker.
 Node.js and the development-only `yaml` dependency exercise the actual inline
-Actions configuration scripts. Lint and test actions share the internal
-[parse-ci-reports action](../../.github/actions/parse-ci-reports/README.md), which owns
-file selection, unique artifact naming and uploads.
+Actions configuration scripts. Lint and test actions use common `record-ci-reports` for fresh-file validation,
+execution identity and retention. Native parsers and publication live only in common.
 
 ```sh
 make setup
@@ -42,8 +41,7 @@ The Node tests execute workflow configuration directly to check matrix selection
 disable switches and invalid input.
 Action contract tests live beside each action as `action.test.cjs`, including
 [setup](../../actions/setup-go/action.test.cjs),
-[lint](../../actions/lint/action.test.cjs), [test](../../actions/test/action.test.cjs)
-and [report parsing](../../.github/actions/parse-ci-reports/action.test.cjs).
+[lint](../../actions/lint/action.test.cjs) and [test](../../actions/test/action.test.cjs).
 They execute the actual Bash and JavaScript from adjacent action metadata to
 check quoting, failure propagation, setup preconditions and artifact selection.
 `make test` discovers these files and the workflow configuration tests.
@@ -112,3 +110,11 @@ The shared linter uses its bundled Go compiler (`GOTOOLCHAIN=local`) with the
 fixture configuration. This keeps its precompiled golangci-lint compatible with
 the compiler export format. Dedicated action tests also lint with the project
 toolchain and the action's pinned golangci-lint release.
+
+## Reporting boundary
+
+One outer `ci-reports` job publishes all evidence. A separate required `CI complete`
+job checks every producer and reporting with `check-jobs`. Failed native tests
+fail the producer, while valid reports can still be published successfully.
+Unexpected skips fail the gate. Configure explicitly allowed conditional skips
+in the caller; the reporting workflow owns no skip policy.
