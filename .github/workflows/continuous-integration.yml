@@ -68,7 +68,7 @@
 # Every runtime retains validated JUnit test results. Lint and coverage run once
 # on the highest configured version; the default command disables instrumentation
 # on other versions. Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
-# Go coverage remains a native profile with its statement-weighted measurement.
+# The Go provider converts its native profile to standard line coverage with gocover-cobertura.
 # Line-oriented publication formats are prepared only for selected destinations.
 #
 # Call common publish-ci-reports.yml once after all jobs with job-results: toJSON(needs).
@@ -173,7 +173,7 @@ jobs:
               return config;
             }
             const lint = options('lint', process.env.LINT, {command: '', 'lint-results':'golangci-lint.sarif'});
-            const test = options('test', process.env.TEST, {command:'', coverage:true, race:true, 'test-results':'junit.xml', 'test-coverage':'coverage.out'});
+            const test = options('test', process.env.TEST, {command:'', coverage:true, race:true, 'test-results':'junit.xml', 'test-coverage':'coverage.xml'});
             const build = options('build', process.env.BUILD, {command: 'go build -mod=readonly -trimpath ./...', artifact: ''});
             const artifact = build?.artifact;
             if (artifact && (artifact === '.' || artifact.startsWith('/') || artifact.includes('\\') || artifact.split('/').includes('..') || /[\r\n*?]/.test(artifact))) {

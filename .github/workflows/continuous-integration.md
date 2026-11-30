@@ -2,12 +2,6 @@
 
 # GitHub Reusable Workflow: Go Continuous Integration
 
-<div align="center">
-  <img src="../logo.svg" width="60px" align="center" alt="Go Continuous Integration" />
-</div>
-
----
-
 <!-- header:end -->
 
 <!-- jscpd:ignore-start -->
@@ -16,9 +10,7 @@
 <!-- badges:start -->
 
 [![Release](https://img.shields.io/github/v/release/hoverkraft-tech/ci-github-go)](https://github.com/hoverkraft-tech/ci-github-go/releases)
-[![License](https://img.shields.io/github/license/hoverkraft-tech/ci-github-go)](http://choosealicense.com/licenses/mit/)
 [![Stars](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-go?style=social)](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-go?style=social)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/hoverkraft-tech/ci-github-go/blob/main/CONTRIBUTING.md)
 
 <!-- badges:end -->
 
@@ -98,7 +90,7 @@ Build output is not published as a release.
 Every runtime retains validated JUnit test results. Lint and coverage run once
 on the highest configured version; the default command disables instrumentation
 on other versions. Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
-Go coverage remains a native profile with its statement-weighted measurement.
+The Go provider converts its native profile to standard line coverage with gocover-cobertura.
 Line-oriented publication formats are prepared only for selected destinations.
 
 Call common publish-ci-reports.yml once after all jobs with job-results: toJSON(needs).
@@ -132,7 +124,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@dcc9e10f1938e4496a40edc4e90eb0a6294a8bb2 # 0.0.1
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@b361a0ee4e306bfb8e0f903645b6e437468fcd01 # feat/native-github-coverage
     permissions:
       actions: read
       contents: read
@@ -222,28 +214,12 @@ jobs:
 <!-- Generated repository and tool boilerplate repeats across references. -->
 
 <!-- contributing:start -->
-
-## Contributing
-
-Contributions are welcome! Please see the [contributing guidelines](https://github.com/hoverkraft-tech/ci-github-go/blob/main/CONTRIBUTING.md) for more details.
-
 <!-- contributing:end -->
 
 <!-- security:start -->
 <!-- security:end -->
 
 <!-- license:start -->
-
-## License
-
-This project is licensed under the MIT License.
-
-SPDX-License-Identifier: MIT
-
-Copyright © 2026 hoverkraft-tech
-
-For more details, see the [license](http://choosealicense.com/licenses/mit/).
-
 <!-- license:end -->
 
 <!-- generated:start -->

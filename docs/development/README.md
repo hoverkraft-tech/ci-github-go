@@ -2,7 +2,7 @@
 
 Install Node.js from `.node-version`, npm, Go, a C compiler and golangci-lint v2, and Docker.
 Node.js and the development-only `yaml` dependency exercise the actual inline
-Actions configuration scripts. Lint and test actions use common `record-ci-reports` for fresh-file validation,
+Actions configuration scripts. Lint and test actions use common `prepare-ci-reports` for fresh-file validation,
 execution identity and retention. Native parsers and publication live only in common.
 
 ```sh

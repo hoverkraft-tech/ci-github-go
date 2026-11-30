@@ -3,13 +3,13 @@ name: Test Go
 description: |
   Run Go tests with detailed JUnit results on every runtime and optional native coverage.
 
-  Run setup-go first. Defaults write junit.xml and coverage.out into a fresh
+  Run setup-go first. Defaults write junit.xml and coverage.xml into a fresh
   CI_REPORTS_DIR. Coverage instrumentation is disabled when coverage is false.
   Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 
-  Required outputs are registered before execution and validated after success or
-  failure. The Go profile retains native statement counts. Select publication once
-  in common ci-reports after all jobs; no report outputs need forwarding.
+  Required outputs are validated after success or failure. The default command
+  converts Go coverage to Cobertura with gocover-cobertura. Select publication once
+  in common publish-ci-reports after all jobs; no report outputs need forwarding.
   Producer jobs require actions: read and contents: read.
 author: hoverkraft
 branding:
@@ -20,20 +20,26 @@ inputs:
     description: Go module directory.
     default: .
   command:
-    description: Trusted Bash replacement for the default checks. Write declared native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE.
+    description: Trusted Bash replacement for the default checks. Write declared
+      native reports under CI_REPORTS_DIR; test commands must honor
+      CI_TEST_COVERAGE.
     default: ""
   race:
-    description: Enable the race detector for the default command. Requires CGO and a C compiler.
+    description:
+      Enable the race detector for the default command. Requires CGO and
+      a C compiler.
     default: "true"
   coverage:
-    description: Collect native Go coverage. The default command disables instrumentation when false.
+    description: Collect native Go coverage. The default command disables
+      instrumentation when false.
     default: "true"
   test-results:
     description: Required native report paths relative to CI_REPORTS_DIR, one per line.
     default: junit.xml
   test-coverage:
-    description: Required native Go coverage profile paths relative to CI_REPORTS_DIR when coverage is enabled.
-    default: coverage.out
+    description: Required coverage XML paths relative to
+      CI_REPORTS_DIR when coverage is enabled.
+    default: coverage.xml
 outputs:
   report-artifact-id:
     description: Native report bundle, including available diagnostics after failures.
@@ -77,10 +83,15 @@ runs:
           const modulePath = await exec.getExecOutput('go', ['list','-m','-f','{{.Path}}'], options);
           core.setOutput('definition', {name:'Go tests',project:process.env.DIRECTORY,variant:{runtime:runtime.stdout.trim()},reports,'path-mapping':{[modulePath.stdout.trim()]:process.env.DIRECTORY}});
     - id: prepare
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       with:
-        operation: prepare
-        definition: ${{ steps.definition.outputs.definition }}
+        script: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          core.setOutput('report-directory', fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'ci-reports-')));
+          core.setOutput('definition', process.env.REPORT_DEFINITION);
+      env:
+        REPORT_DEFINITION: ${{ steps.definition.outputs.definition }}
     - id: run
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
@@ -106,11 +117,24 @@ runs:
         if [ "$CI_TEST_COVERAGE" = true ]; then args+=(-covermode=atomic "-coverprofile=$CI_REPORTS_DIR/coverage.out"); fi
         if [ "$RACE" = true ]; then args+=(-race); fi
         go run "gotest.tools/gotestsum@$GOTESTSUM_VERSION" --junitfile="$CI_REPORTS_DIR/junit.xml" --format=testname -- "${args[@]}" ./...
-    - name: Validate and retain native reports
+    - name: Convert Go coverage with gocover-cobertura
+      id: coverage-report
+      if:
+        ${{ !cancelled() && inputs.coverage == 'true' && inputs.command == '' &&
+        steps.prepare.outcome == 'success' }}
+      shell: bash
+      working-directory: ${{ steps.directory.outputs.absolute-path }}
+      env:
+        REPORT_DIRECTORY: ${{ steps.prepare.outputs.report-directory }}
+        GOTOOLCHAIN: local
+        GOWORK: "off"
+      run: go run github.com/boumenot/gocover-cobertura@v1.5.0 <
+        "$REPORT_DIRECTORY/coverage.out" > "$REPORT_DIRECTORY/coverage.xml"
+    - name: Prepare and retain reports
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@2654703ceb0e0e04f240e8582f4b810bd1738f8d # PR #683 (unreleased)
       with:
-        operation: finalize
-        recording: ${{ steps.prepare.outputs.recording }}
+        definition: ${{ steps.prepare.outputs.definition }}
+        directory: ${{ steps.prepare.outputs.report-directory }}
         outcome: ${{ steps.run.outcome }}
