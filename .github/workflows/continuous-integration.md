@@ -101,7 +101,7 @@ on other versions. Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 Go coverage remains a native profile with its statement-weighted measurement.
 Line-oriented publication formats are prepared only for selected destinations.
 
-Call common ci-reports.yml once after all jobs with job-results: toJSON(needs).
+Call common publish-ci-reports.yml once after all jobs with job-results: toJSON(needs).
 No report plans or artifact IDs need forwarding. Producer calls require actions:
 read and contents: read. The reporting caller grants actions: read, contents: read,
 pull-requests: write, code-quality: write, id-token: write and security-events: write.
@@ -132,7 +132,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@b529d39b7c3b358eb6f3ed52fadd5b6ae5438ece # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@dcc9e10f1938e4496a40edc4e90eb0a6294a8bb2 # 0.0.1
     permissions:
       actions: read
       contents: read

@@ -71,7 +71,7 @@
 # Go coverage remains a native profile with its statement-weighted measurement.
 # Line-oriented publication formats are prepared only for selected destinations.
 #
-# Call common ci-reports.yml once after all jobs with job-results: toJSON(needs).
+# Call common publish-ci-reports.yml once after all jobs with job-results: toJSON(needs).
 # No report plans or artifact IDs need forwarding. Producer calls require actions:
 # read and contents: read. The reporting caller grants actions: read, contents: read,
 # pull-requests: write, code-quality: write, id-token: write and security-events: write.
