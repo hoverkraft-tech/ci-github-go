@@ -18,7 +18,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
         name: Arrange - Check out the repository
       - name: Assert - Action contract tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@e83767d00d66b692aafa5a5d697fbf8aaba3b444 # PR #624 (unreleased)
+        uses: hoverkraft-tech/ci-github-nodejs/actions/test@3f3820f46c01e8782de7166ae3fff5a67341ba44 # PR #624 (unreleased)
         with:
           test-results: junit.xml
           test-coverage: lcov.info
