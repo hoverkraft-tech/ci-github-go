@@ -121,7 +121,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@b361a0ee4e306bfb8e0f903645b6e437468fcd01 # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@8eea0eff4ef23bbb9789190957dcfa37beb86917 # feat/native-github-coverage
     permissions:
       actions: read
       contents: read
@@ -141,11 +141,11 @@ jobs:
       # JSON array of Go versions. Every version retains test results; the highest configured version runs lint, audit, build and coverage. Empty uses project detection once.
       go-versions: ""
 
-      # true for defaults, a Bash command or JSON options (command, lint-results). false, null or empty disables lint.
+      # true for defaults, a Bash command or JSON options (command). false, null or empty disables lint.
       # Default: `true`
       lint: "true"
 
-      # true for defaults, a Bash command or JSON options (command, race, coverage, test-results, test-coverage). Paths are relative to CI_REPORTS_DIR. false, null or empty disables tests.
+      # true for defaults, a Bash command or JSON options (command, race, coverage). Supported report files are discovered automatically under CI_REPORTS_DIR. false, null or empty disables tests.
       # Default: `true`
       test: "true"
 
@@ -174,18 +174,18 @@ jobs:
 
 ### Workflow Call Inputs
 
-| **Input**                   | **Description**                                                                                                                                                                      | **Required** | **Type**    | **Default**         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ----------- | ------------------- |
-| **`runs-on`**               | JSON array of Linux runner labels for all jobs.                                                                                                                                      | **false**    | **string**  | `["ubuntu-latest"]` |
-| **`checks`**                | Enable all checks, including build.                                                                                                                                                  | **false**    | **boolean** | `true`              |
-| **`working-directory`**     | One project directory inside the checkout. Use a caller matrix for multiple projects.                                                                                                | **false**    | **string**  | `.`                 |
-| **`go-versions`**           | JSON array of Go versions. Every version retains test results; the highest configured version runs lint, audit, build and coverage. Empty uses project detection once.               | **false**    | **string**  | -                   |
-| **`lint`**                  | true for defaults, a Bash command or JSON options (command, lint-results). false, null or empty disables lint.                                                                       | **false**    | **string**  | `true`              |
-| **`test`**                  | true for defaults, a Bash command or JSON options (command, race, coverage, test-results, test-coverage). Paths are relative to CI_REPORTS_DIR. false, null or empty disables tests. | **false**    | **string**  | `true`              |
-| **`audit`**                 | Check production dependencies for known vulnerabilities.                                                                                                                             | **false**    | **boolean** | `true`              |
-| **`dependency-review`**     | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                          | **false**    | **boolean** | `true`              |
-| **`build`**                 | true for go build, a trusted Bash command, or a JSON object with command and artifact (one project-relative directory). false, null or empty disables build.                         | **false**    | **string**  | `true`              |
-| **`golangci-lint-version`** | Pinned golangci-lint v2 release used by the lint action.                                                                                                                             | **false**    | **string**  | `v2.15.0`           |
+| **Input**                   | **Description**                                                                                                                                                                             | **Required** | **Type**    | **Default**         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- | ------------------- |
+| **`runs-on`**               | JSON array of Linux runner labels for all jobs.                                                                                                                                             | **false**    | **string**  | `["ubuntu-latest"]` |
+| **`checks`**                | Enable all checks, including build.                                                                                                                                                         | **false**    | **boolean** | `true`              |
+| **`working-directory`**     | One project directory inside the checkout. Use a caller matrix for multiple projects.                                                                                                       | **false**    | **string**  | `.`                 |
+| **`go-versions`**           | JSON array of Go versions. Every version retains test results; the highest configured version runs lint, audit, build and coverage. Empty uses project detection once.                      | **false**    | **string**  | -                   |
+| **`lint`**                  | true for defaults, a Bash command or JSON options (command). false, null or empty disables lint.                                                                                            | **false**    | **string**  | `true`              |
+| **`test`**                  | true for defaults, a Bash command or JSON options (command, race, coverage). Supported report files are discovered automatically under CI_REPORTS_DIR. false, null or empty disables tests. | **false**    | **string**  | `true`              |
+| **`audit`**                 | Check production dependencies for known vulnerabilities.                                                                                                                                    | **false**    | **boolean** | `true`              |
+| **`dependency-review`**     | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                                 | **false**    | **boolean** | `true`              |
+| **`build`**                 | true for go build, a trusted Bash command, or a JSON object with command and artifact (one project-relative directory). false, null or empty disables build.                                | **false**    | **string**  | `true`              |
+| **`golangci-lint-version`** | Pinned golangci-lint v2 release used by the lint action.                                                                                                                                    | **false**    | **string**  | `v2.15.0`           |
 
 <!-- inputs:end -->
 

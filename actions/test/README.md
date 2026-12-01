@@ -25,6 +25,7 @@ Run Go tests with detailed JUnit results on every runtime and optional native co
 
 Run setup-go first. Defaults write junit.xml and coverage.xml into a fresh
 CI_REPORTS_DIR. Coverage instrumentation is disabled when coverage is false.
+Supported report files are discovered automatically; no filenames need declaring.
 Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 
 Required outputs are validated after success or failure. The default command
@@ -42,13 +43,13 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/test@f895bd98053ae246e41729fec2eb99fd002e99ea # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-go/actions/test@8eea0eff4ef23bbb9789190957dcfa37beb86917 # feat/native-github-coverage
   with:
     # Go module directory.
     # Default: `.`
     working-directory: .
 
-    # Trusted Bash replacement for the default checks. Write declared native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE.
+    # Trusted Bash replacement for the default checks. Write supported native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE.
     command: ""
 
     # Enable the race detector for the default command. Requires CGO and a C compiler.
@@ -58,14 +59,6 @@ Producer jobs require actions: read and contents: read.
     # Collect native Go coverage. The default command disables instrumentation when false.
     # Default: `true`
     coverage: "true"
-
-    # Required native report paths relative to CI_REPORTS_DIR, one per line.
-    # Default: `junit.xml`
-    test-results: junit.xml
-
-    # Required coverage XML paths relative to CI_REPORTS_DIR when coverage is enabled.
-    # Default: `coverage.xml`
-    test-coverage: coverage.xml
 ```
 
 <!-- usage:end -->
@@ -74,14 +67,12 @@ Producer jobs require actions: read and contents: read.
 
 ## Inputs
 
-| **Input**               | **Description**                                                                                                                                 | **Required** | **Default**    |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- |
-| **`working-directory`** | Go module directory.                                                                                                                            | **false**    | `.`            |
-| **`command`**           | Trusted Bash replacement for the default checks. Write declared native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE. | **false**    | -              |
-| **`race`**              | Enable the race detector for the default command. Requires CGO and a C compiler.                                                                | **false**    | `true`         |
-| **`coverage`**          | Collect native Go coverage. The default command disables instrumentation when false.                                                            | **false**    | `true`         |
-| **`test-results`**      | Required native report paths relative to CI_REPORTS_DIR, one per line.                                                                          | **false**    | `junit.xml`    |
-| **`test-coverage`**     | Required coverage XML paths relative to CI_REPORTS_DIR when coverage is enabled.                                                                | **false**    | `coverage.xml` |
+| **Input**               | **Description**                                                                                                                                  | **Required** | **Default** |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ----------- |
+| **`working-directory`** | Go module directory.                                                                                                                             | **false**    | `.`         |
+| **`command`**           | Trusted Bash replacement for the default checks. Write supported native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE. | **false**    | -           |
+| **`race`**              | Enable the race detector for the default command. Requires CGO and a C compiler.                                                                 | **false**    | `true`      |
+| **`coverage`**          | Collect native Go coverage. The default command disables instrumentation when false.                                                             | **false**    | `true`      |
 
 <!-- inputs:end -->
 

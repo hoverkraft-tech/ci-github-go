@@ -25,7 +25,8 @@ Check gofmt, module tidiness and golangci-lint v2 diagnostics.
 
 Run setup-go first. Project rules belong in .golangci.yml. All default checks
 execute even after a failure; SARIF is written into a fresh CI_REPORTS_DIR.
-Custom commands must write the declared native reports under CI_REPORTS_DIR.
+Supported report files are discovered automatically.
+Custom commands must write the supported native reports under CI_REPORTS_DIR.
 Reports are validated after execution, including after
 failure. Call common publish-ci-reports once after all jobs for annotations and summaries.
 Producer jobs require actions: read and contents: read.
@@ -40,7 +41,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/lint@f895bd98053ae246e41729fec2eb99fd002e99ea # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-go/actions/lint@8eea0eff4ef23bbb9789190957dcfa37beb86917 # feat/native-github-coverage
   with:
     # Go module directory.
     # Default: `.`
@@ -50,12 +51,8 @@ Producer jobs require actions: read and contents: read.
     # Default: `v2.15.0`
     golangci-lint-version: v2.15.0
 
-    # Trusted Bash replacement for the default checks. Write declared native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE.
+    # Trusted Bash replacement for the default checks. Write supported native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE.
     command: ""
-
-    # Required native report paths relative to CI_REPORTS_DIR, one per line.
-    # Default: `golangci-lint.sarif`
-    lint-results: golangci-lint.sarif
 ```
 
 <!-- usage:end -->
@@ -64,12 +61,11 @@ Producer jobs require actions: read and contents: read.
 
 ## Inputs
 
-| **Input**                   | **Description**                                                                                                                                 | **Required** | **Default**           |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------------- |
-| **`working-directory`**     | Go module directory.                                                                                                                            | **false**    | `.`                   |
-| **`golangci-lint-version`** | Pinned golangci-lint v2 release.                                                                                                                | **false**    | `v2.15.0`             |
-| **`command`**               | Trusted Bash replacement for the default checks. Write declared native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE. | **false**    | -                     |
-| **`lint-results`**          | Required native report paths relative to CI_REPORTS_DIR, one per line.                                                                          | **false**    | `golangci-lint.sarif` |
+| **Input**                   | **Description**                                                                                                                                  | **Required** | **Default** |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ----------- |
+| **`working-directory`**     | Go module directory.                                                                                                                             | **false**    | `.`         |
+| **`golangci-lint-version`** | Pinned golangci-lint v2 release.                                                                                                                 | **false**    | `v2.15.0`   |
+| **`command`**               | Trusted Bash replacement for the default checks. Write supported native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE. | **false**    | -           |
 
 <!-- inputs:end -->
 
