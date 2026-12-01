@@ -116,17 +116,3 @@ test("rejects unsafe build artifact directories and empty commands", async () =>
     false,
   );
 });
-
-test("preserves native report paths and rejects ambiguous input types", async () => {
-  const options = {
-    coverage: true,
-    "test-coverage": "custom-coverage.xml",
-    "test-results": "junit.xml",
-  };
-  const actual = JSON.parse(
-    (await parse({ TEST: JSON.stringify(options) })).test,
-  );
-  for (const [key, value] of Object.entries(options))
-    assert.deepEqual(actual[key], value);
-  await assert.rejects(() => parse({ TEST: '{"test-coverage":{}}' }));
-});

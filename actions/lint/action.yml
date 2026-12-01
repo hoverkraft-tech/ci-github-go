@@ -5,7 +5,8 @@ description: |
 
   Run setup-go first. Project rules belong in .golangci.yml. All default checks
   execute even after a failure; SARIF is written into a fresh CI_REPORTS_DIR.
-  Custom commands must write the declared native reports under CI_REPORTS_DIR.
+  Supported report files are discovered automatically.
+  Custom commands must write the supported native reports under CI_REPORTS_DIR.
   Reports are validated after execution, including after
   failure. Call common publish-ci-reports once after all jobs for annotations and summaries.
   Producer jobs require actions: read and contents: read.
@@ -21,13 +22,11 @@ inputs:
     description: Pinned golangci-lint v2 release.
     default: v2.15.0
   command:
-    description: Trusted Bash replacement for the default checks. Write declared
+    description:
+      Trusted Bash replacement for the default checks. Write supported
       native reports under CI_REPORTS_DIR; test commands must honor
       CI_TEST_COVERAGE.
     default: ""
-  lint-results:
-    description: Required native report paths relative to CI_REPORTS_DIR, one per line.
-    default: golangci-lint.sarif
 outputs:
   report-artifact-id:
     description: Native lint report bundle.
@@ -53,15 +52,9 @@ runs:
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         GOTOOLCHAIN: local
         GOWORK: off
-        RESULTS: ${{ inputs.lint-results }}
       with:
         script: |
-          const paths = value => {
-            const result = value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-            if (!result.length) throw new Error('Required report paths must not be empty.');
-            return result;
-          };
-          const reports = paths(process.env.RESULTS).map(pattern => ({kind: 'lint', pattern}));
+          const reports = [{kind: 'lint'}];
           const options = {cwd:process.env.WORKING_DIRECTORY,silent:true};
           const runtime = await exec.getExecOutput('go', ['env','GOVERSION'], options);
           const modulePath = await exec.getExecOutput('go', ['list','-m','-f','{{.Path}}'], options);
@@ -107,7 +100,7 @@ runs:
     - id: reports
       name: Prepare and retain reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@23aa1846c8c6d829f321984b6d0252ebc36b01ee # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@d22d9532441a353f54431721affbf3ec7874034b # PR #683
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

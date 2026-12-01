@@ -5,6 +5,7 @@ description: |
 
   Run setup-go first. Defaults write junit.xml and coverage.xml into a fresh
   CI_REPORTS_DIR. Coverage instrumentation is disabled when coverage is false.
+  Supported report files are discovered automatically; no filenames need declaring.
   Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 
   Required outputs are validated after success or failure. The default command
@@ -20,7 +21,8 @@ inputs:
     description: Go module directory.
     default: .
   command:
-    description: Trusted Bash replacement for the default checks. Write declared
+    description:
+      Trusted Bash replacement for the default checks. Write supported
       native reports under CI_REPORTS_DIR; test commands must honor
       CI_TEST_COVERAGE.
     default: ""
@@ -33,13 +35,6 @@ inputs:
     description: Collect native Go coverage. The default command disables
       instrumentation when false.
     default: "true"
-  test-results:
-    description: Required native report paths relative to CI_REPORTS_DIR, one per line.
-    default: junit.xml
-  test-coverage:
-    description: Required coverage XML paths relative to
-      CI_REPORTS_DIR when coverage is enabled.
-    default: coverage.xml
 outputs:
   report-artifact-id:
     description: Native report bundle, including available diagnostics after failures.
@@ -66,18 +61,11 @@ runs:
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         GOTOOLCHAIN: local
         GOWORK: off
-        RESULTS: ${{ inputs.test-results }}
         COVERAGE: ${{ inputs.coverage }}
-        COVERAGE_PATHS: ${{ inputs.test-coverage }}
       with:
         script: |
-          const paths = value => {
-            const result = value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-            if (!result.length) throw new Error('Required report paths must not be empty.');
-            return result;
-          };
-          const reports = paths(process.env.RESULTS).map(pattern => ({kind: 'test', pattern}));
-          if (process.env.COVERAGE === 'true') reports.push(...paths(process.env.COVERAGE_PATHS).map(pattern => ({kind:'coverage',pattern,language:'Go'})));
+          const reports = [{kind: 'test'}];
+          if (process.env.COVERAGE === 'true') reports.push({kind: 'coverage', language: 'Go'});
           const options = {cwd:process.env.WORKING_DIRECTORY,silent:true};
           const runtime = await exec.getExecOutput('go', ['env','GOVERSION'], options);
           const modulePath = await exec.getExecOutput('go', ['list','-m','-f','{{.Path}}'], options);
@@ -133,7 +121,7 @@ runs:
     - name: Prepare and retain reports
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@23aa1846c8c6d829f321984b6d0252ebc36b01ee # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@d22d9532441a353f54431721affbf3ec7874034b # PR #683
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}
