@@ -114,7 +114,7 @@ toolchain and the action's pinned golangci-lint release.
 ## Reporting boundary
 
 One outer `ci-reports` job publishes all evidence. A separate required `CI complete`
-job checks every producer and reporting with `check-jobs`. Failed native tests
+job calls `check-jobs.yml` to check every producer and reporting. Failed native tests
 fail the producer, while valid reports can still be published successfully.
 Unexpected skips fail the gate. Configure explicitly allowed conditional skips
 in the caller; the reporting workflow owns no skip policy.
