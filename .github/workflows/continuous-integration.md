@@ -85,21 +85,18 @@ with:
 inside the checkout. Each invocation uses a unique artifact name.
 Build output is not published as a release.
 
-### Reports and permissions
+### Report artifacts
 
 Every runtime retains validated JUnit test results. Lint and coverage run once
 on the highest configured version; the default command disables instrumentation
 on other versions. Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
-The Go provider converts its native profile to standard line coverage with gocover-cobertura.
-Line-oriented publication formats are prepared only for selected destinations.
+The test action converts its native profile to standard line coverage with gocover-cobertura.
+The lint and test actions validate their outputs and upload report artifacts,
+including after command failure. Missing or malformed required reports fail the action.
+Producer calls require actions: read and contents: read.
 
-Call common publish-ci-reports.yml once after all jobs with job-results: toJSON(needs).
-No report plans or artifact IDs need forwarding. Producer calls require actions:
-read and contents: read. The reporting caller grants actions: read, contents: read,
-pull-requests: write, code-quality: write, id-token: write and security-events: write.
-Lint and tests default to annotations; coverage uses GitHub when available and
-a comment or summary otherwise. Select destinations once using lint-reporters,
-test-results-reporters and test-coverage-reporters.
+The caller publishes those artifacts once with `publish-ci-reports.yml`.
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
 
 ### Permissions
 
