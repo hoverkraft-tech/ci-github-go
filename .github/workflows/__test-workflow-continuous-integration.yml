@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Assert - Workflow configuration tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@7357a32ac2222654f1de2e28432f96d8e0a7670a # PR #624
+        uses: hoverkraft-tech/ci-github-nodejs/actions/test@2d41d1305877ae123c0287d950731e1a89da3905 # PR #624 (unreleased)
         with:
           command: test:ci
           arguments: '["tests/config.test.cjs"]'
