@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Assert - Action contract tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@2d41d1305877ae123c0287d950731e1a89da3905 # PR #624 (unreleased)
+        uses: hoverkraft-tech/ci-github-nodejs/actions/test@36be3d131d95b6a0987a8819b7846f52369b8aac # PR #624 (unreleased)
         with:
           command: test:ci
           arguments: '["actions/lint/action.test.cjs"]'
