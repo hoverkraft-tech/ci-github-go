@@ -35,7 +35,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d606f77fad305ef07dfde3db5270f5e324019c97 # 4.2.4
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: golangci
@@ -100,7 +100,7 @@ runs:
     - id: reports
       name: Prepare and retain reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@d2ffd56d454d76f14fef75ec9a3feeb0fb94843e # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

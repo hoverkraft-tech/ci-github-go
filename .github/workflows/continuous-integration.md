@@ -96,7 +96,7 @@ including after command failure. Missing or malformed required reports fail the 
 Producer calls require actions: read and contents: read.
 
 The caller publishes those artifacts once with `publish-ci-reports.yml`.
-See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
 
 ### Permissions
 

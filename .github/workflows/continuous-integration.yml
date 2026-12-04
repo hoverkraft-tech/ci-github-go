@@ -74,7 +74,7 @@
 # Producer calls require actions: read and contents: read.
 #
 # The caller publishes those artifacts once with `publish-ci-reports.yml`.
-# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
+# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
 #
 name: Go Continuous Integration
 "on":
@@ -279,7 +279,7 @@ jobs:
           command: ${{ fromJSON(needs.configuration.outputs.build).command }}
       - id: artifact
         if: fromJSON(needs.configuration.outputs.build).artifact != ''
-        uses: hoverkraft-tech/ci-github-common/actions/working-directory@d606f77fad305ef07dfde3db5270f5e324019c97 # 4.2.4
+        uses: hoverkraft-tech/ci-github-common/actions/working-directory@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
         with:
           working-directory: ${{ inputs.working-directory }}/${{ fromJSON(needs.configuration.outputs.build).artifact }}
       - id: artifact-name
