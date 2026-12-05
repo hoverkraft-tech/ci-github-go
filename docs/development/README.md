@@ -54,7 +54,9 @@ Node tests and calls the public workflow with real fixture versions and checks
 disabled behavior. `__shared-ci.yml` calls all these test workflows.
 The [`ci-github-nodejs` test action](https://github.com/hoverkraft-tech/ci-github-nodejs/tree/main/actions/test)
 handles Node setup and dependency caching, installs locked dependencies with
-lifecycle scripts disabled, and runs `test:ci` with the suite path from `arguments`.
+lifecycle scripts disabled, and uses the `node:test` preset with the suite path
+from `arguments`. The preset owns native reporters; packages keep only their
+ordinary test command. These repositories do not generate action distributions.
 These GitHub runner/artifact boundaries cannot be covered by local unit tests.
 The fixture is deliberately small; it validates action wiring rather than the
 language's arithmetic implementation.
