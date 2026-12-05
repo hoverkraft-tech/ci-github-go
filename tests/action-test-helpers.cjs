@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -37,4 +38,25 @@ function runActionStep(actionFile, id, directory, env) {
   );
 }
 
-module.exports = { createWorkspace, loadActionStep, runActionStep };
+function assertCustomCommand(actionFile, t) {
+  const directory = createWorkspace(t);
+  const output = path.join(directory, "command output.txt");
+  const result = runActionStep(actionFile, "run", directory, {
+    COMMAND: 'printf "%s" "$VALUE" > "$OUTPUT"\nexit 17',
+    OUTPUT: output,
+    VALUE: 'quotes " and $(not-executed)',
+  });
+  assert.equal(result.status, 17, result.stderr);
+  assert.notEqual(
+    runActionStep(actionFile, "run", directory, { COMMAND: "   " }).status,
+    0,
+  );
+  assert.equal(fs.readFileSync(output, "utf8"), 'quotes " and $(not-executed)');
+}
+
+module.exports = {
+  assertCustomCommand,
+  createWorkspace,
+  loadActionStep,
+  runActionStep,
+};

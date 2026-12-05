@@ -1,3 +1,5 @@
+GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir)
+
 .PHONY: help setup test test-fixture lint-fixture lint lint-fix docs ci
 
 LINTER_IMAGE := ci-github-go-linter:local
@@ -27,9 +29,14 @@ lint-fix: ## Apply supported formatting fixes
 docs: ## Generate action and workflow references with CI Dokumentor
 	docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.6.0 generate --repository github --cicd github-actions --source 'actions/**/action.yml' '.github/actions/**/action.yml' '.github/workflows/[!_]*.yml'
 
-ci: setup test lint-fixture test-fixture lint ## Run checks without rewriting source
+ci: ## Run checks without rewriting source
+	$(MAKE) setup
+	$(MAKE) test
+	$(MAKE) lint-fixture
+	$(MAKE) test-fixture
+	$(MAKE) lint
 
 define run_linter
 	docker build --build-arg UID=$(shell id -u) --build-arg GID=$(shell id -g) --tag $(LINTER_IMAGE) .
-	docker run --rm -v "$(CURDIR):$(CURDIR)" -e DEFAULT_WORKSPACE="$(CURDIR)" -e IGNORE_GITIGNORED_FILES=true $(1) $(LINTER_IMAGE)
+	docker run --rm -v "$(GIT_COMMON_DIR):$(GIT_COMMON_DIR):ro" -v "$(CURDIR):$(CURDIR)" -e DEFAULT_WORKSPACE="$(CURDIR)" -e DEFAULT_BRANCH="$$(git rev-parse --abbrev-ref HEAD)" -e RUN_LOCAL=true -e USE_FIND_ALGORITHM=false -e IGNORE_GITIGNORED_FILES=true $(1) $(LINTER_IMAGE)
 endef

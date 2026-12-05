@@ -1,18 +1,17 @@
----
 name: Internal - Common Continuous Integration tasks
 "on":
   workflow_call: null
 permissions: {}
 jobs:
   linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@d606f77fad305ef07dfde3db5270f5e324019c97 # 4.2.4
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
     permissions:
+      actions: read
       contents: read
       statuses: write
       issues: write
       packages: read
       pull-requests: write
-      actions: read
       security-events: write
     with:
       linter-env: |
@@ -22,11 +21,13 @@ jobs:
   test:
     uses: $/.github/workflows/__test-workflow-continuous-integration.yml
     permissions:
+      actions: read
       contents: read
       id-token: write
   test-action-setup-go:
     uses: $/.github/workflows/__test-action-setup-go.yml
     permissions:
+      actions: read
       contents: read
   test-action-lint:
     uses: $/.github/workflows/__test-action-lint.yml
@@ -41,12 +42,48 @@ jobs:
   test-action-audit:
     uses: $/.github/workflows/__test-action-audit.yml
     permissions:
+      actions: read
       contents: read
   test-action-build:
     uses: $/.github/workflows/__test-action-build.yml
     permissions:
+      actions: read
       contents: read
-  test-action-parse-ci-reports:
-    uses: $/.github/workflows/__test-action-parse-ci-reports.yml
+
+  reports:
+    if: always()
+    needs:
+      - linter
+      - test
+      - test-action-setup-go
+      - test-action-lint
+      - test-action-test
+      - test-action-audit
+      - test-action-build
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
     permissions:
+      actions: read
       contents: read
+      pull-requests: write
+      code-quality: write
+      id-token: write
+      security-events: write
+    with:
+      job-results: ${{ toJSON(needs) }}
+
+  complete:
+    name: CI complete
+    if: always()
+    needs:
+      - linter
+      - test
+      - test-action-setup-go
+      - test-action-lint
+      - test-action-test
+      - test-action-audit
+      - test-action-build
+      - reports
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    permissions: {}
+    with:
+      job-results: ${{ toJSON(needs) }}
