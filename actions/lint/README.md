@@ -2,12 +2,6 @@
 
 # ![Icon](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJmZWF0aGVyIGZlYXRoZXItcGFja2FnZSIgY29sb3I9ImJsdWUiPjxsaW5lIHgxPSIxNi41IiB5MT0iOS40IiB4Mj0iNy41IiB5Mj0iNC4yMSI+PC9saW5lPjxwYXRoIGQ9Ik0yMSAxNlY4YTIgMiAwIDAgMC0xLTEuNzNsLTctNGEyIDIgMCAwIDAtMiAwbC03IDRBMiAyIDAgMCAwIDMgOHY4YTIgMiAwIDAgMCAxIDEuNzNsNyA0YTIgMiAwIDAgMCAyIDBsNy00QTIgMiAwIDAgMCAyMSAxNnoiPjwvcGF0aD48cG9seWxpbmUgcG9pbnRzPSIzLjI3IDYuOTYgMTIgMTIuMDEgMjAuNzMgNi45NiI+PC9wb2x5bGluZT48bGluZSB4MT0iMTIiIHkxPSIyMi4wOCIgeDI9IjEyIiB5Mj0iMTIiPjwvbGluZT48L3N2Zz4=) GitHub Action: Lint Go
 
-<div align="center">
-  <img src="../../.github/logo.svg" width="60px" align="center" alt="Lint Go" />
-</div>
-
----
-
 <!-- header:end -->
 
 <!-- jscpd:ignore-start -->
@@ -17,9 +11,7 @@
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-lint--go-blue?logo=github-actions)](https://github.com/marketplace/actions/lint-go)
 [![Release](https://img.shields.io/github/v/release/hoverkraft-tech/ci-github-go)](https://github.com/hoverkraft-tech/ci-github-go/releases)
-[![License](https://img.shields.io/github/license/hoverkraft-tech/ci-github-go)](http://choosealicense.com/licenses/mit/)
 [![Stars](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-go?style=social)](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-go?style=social)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/hoverkraft-tech/ci-github-go/blob/main/CONTRIBUTING.md)
 
 <!-- badges:end -->
 
@@ -31,20 +23,13 @@
 
 Check gofmt, module tidiness and golangci-lint v2 diagnostics.
 
-Put project rules in `.golangci.yml`; the default is the standard linter set.
-The pinned golangci-lint release must support the selected Go version.
-Use `command` to replace defaults with a trusted Bash program.
-Custom commands should emit SARIF or Checkstyle for annotations.
-
-<!-- jscpd:ignore-start -->
-<!-- Shared setup and reporting guidance for standalone actions. -->
-
-Run [setup-go](../setup-go/README.md) first with the same `working-directory`.
-
-Native reports survive command failures and are retained for seven days.
-See the [continuous integration workflow](../../.github/workflows/continuous-integration.md#reports-and-permissions) for consolidated reporting and permissions.
-
-<!-- jscpd:ignore-end -->
+Run setup-go first. Project rules belong in .golangci.yml. All default checks
+execute even after a failure; SARIF is written into a fresh CI_REPORTS_DIR.
+Supported report files are discovered automatically.
+Custom commands must write the supported native reports under CI_REPORTS_DIR.
+Reports are validated after execution, including after
+failure. Call common publish-ci-reports once after all jobs for annotations and summaries.
+Producer jobs require actions: read and contents: read.
 
 <!-- overview:end -->
 
@@ -56,7 +41,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/lint@eac34b0e29b78265265a2021a9099f73ab699e0c # fix/consolidated-go-coverage
+- uses: hoverkraft-tech/ci-github-go/actions/lint@8eea0eff4ef23bbb9789190957dcfa37beb86917 # feat/native-github-coverage
   with:
     # Go module directory.
     # Default: `.`
@@ -66,11 +51,8 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
     # Default: `v2.15.0`
     golangci-lint-version: v2.15.0
 
-    # Trusted Bash command replacing the default formatting and lint checks. Project configuration remains authoritative.
+    # Trusted Bash replacement for the default checks. Write supported native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE.
     command: ""
-
-    # Outer calling job ID for consolidated ci-reports. Defaults to the current job ID. No individual PR comments are posted.
-    report-group: ""
 ```
 
 <!-- usage:end -->
@@ -79,12 +61,11 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 
 ## Inputs
 
-| **Input**                   | **Description**                                                                                                         | **Required** | **Default** |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- |
-| **`working-directory`**     | Go module directory.                                                                                                    | **false**    | `.`         |
-| **`golangci-lint-version`** | Pinned golangci-lint v2 release.                                                                                        | **false**    | `v2.15.0`   |
-| **`command`**               | Trusted Bash command replacing the default formatting and lint checks. Project configuration remains authoritative.     | **false**    | -           |
-| **`report-group`**          | Outer calling job ID for consolidated ci-reports. Defaults to the current job ID. No individual PR comments are posted. | **false**    | -           |
+| **Input**                   | **Description**                                                                                                                                  | **Required** | **Default** |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ----------- |
+| **`working-directory`**     | Go module directory.                                                                                                                             | **false**    | `.`         |
+| **`golangci-lint-version`** | Pinned golangci-lint v2 release.                                                                                                                 | **false**    | `v2.15.0`   |
+| **`command`**               | Trusted Bash replacement for the default checks. Write supported native reports under CI_REPORTS_DIR; test commands must honor CI_TEST_COVERAGE. | **false**    | -           |
 
 <!-- inputs:end -->
 
@@ -95,9 +76,9 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 
 ## Outputs
 
-| **Output**               | **Description**                                                 |
-| ------------------------ | --------------------------------------------------------------- |
-| **`report-artifact-id`** | Native report artifact ID. Empty when no reports were produced. |
+| **Output**               | **Description**            |
+| ------------------------ | -------------------------- |
+| **`report-artifact-id`** | Native lint report bundle. |
 
 <!-- outputs:end -->
 
@@ -110,28 +91,12 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 <!-- Generated repository and tool boilerplate repeats across references. -->
 
 <!-- contributing:start -->
-
-## Contributing
-
-Contributions are welcome! Please see the [contributing guidelines](https://github.com/hoverkraft-tech/ci-github-go/blob/main/CONTRIBUTING.md) for more details.
-
 <!-- contributing:end -->
 
 <!-- security:start -->
 <!-- security:end -->
 
 <!-- license:start -->
-
-## License
-
-This project is licensed under the MIT License.
-
-SPDX-License-Identifier: MIT
-
-Copyright © 2026 hoverkraft
-
-For more details, see the [license](http://choosealicense.com/licenses/mit/).
-
 <!-- license:end -->
 
 <!-- generated:start -->

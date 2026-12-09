@@ -60,7 +60,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d606f77fad305ef07dfde3db5270f5e324019c97 # 4.2.4
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: validate
