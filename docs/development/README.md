@@ -51,7 +51,8 @@ In CI, each action's `action.test.cjs` runs in its dedicated
 commands, failure propagation and retrieval of retained reports.
 `__test-workflow-continuous-integration.yml` runs only the workflow configuration
 Node tests and calls the public workflow with real fixture versions and checks
-disabled behavior. `__shared-ci.yml` calls all these test workflows.
+disabled behavior. `__checks.yml` calls all these test workflows and exposes all job results automatically.
+`__shared-ci.yml` publishes their reports once and checks completion.
 The [`ci-github-nodejs` test action](https://github.com/hoverkraft-tech/ci-github-nodejs/tree/main/actions/test)
 handles Node setup and dependency caching, installs locked dependencies with
 lifecycle scripts disabled, and uses the `node:test` preset with the suite path

@@ -3,64 +3,22 @@ name: Internal - Common Continuous Integration tasks
   workflow_call: null
 permissions: {}
 jobs:
-  linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
-    permissions:
-      actions: read
-      contents: read
-      statuses: write
-      issues: write
-      packages: read
-      pull-requests: write
-      security-events: write
-    with:
-      linter-env: |
-        LOG_LEVEL=INFO
-        GOTOOLCHAIN=local
-        GO_CONFIG_FILE=../../tests/go-project/.golangci.yml
-  test:
-    uses: $/.github/workflows/__test-workflow-continuous-integration.yml
+  checks:
+    uses: $/.github/workflows/__checks.yml
     permissions:
       actions: read
       contents: read
       id-token: write
-  test-action-setup-go:
-    uses: $/.github/workflows/__test-action-setup-go.yml
-    permissions:
-      actions: read
-      contents: read
-  test-action-lint:
-    uses: $/.github/workflows/__test-action-lint.yml
-    permissions:
-      actions: read
-      contents: read
-  test-action-test:
-    uses: $/.github/workflows/__test-action-test.yml
-    permissions:
-      actions: read
-      contents: read
-  test-action-audit:
-    uses: $/.github/workflows/__test-action-audit.yml
-    permissions:
-      actions: read
-      contents: read
-  test-action-build:
-    uses: $/.github/workflows/__test-action-build.yml
-    permissions:
-      actions: read
-      contents: read
+      issues: write
+      packages: read
+      pull-requests: write
+      security-events: write
+      statuses: write
 
   reports:
     if: always()
-    needs:
-      - linter
-      - test
-      - test-action-setup-go
-      - test-action-lint
-      - test-action-test
-      - test-action-audit
-      - test-action-build
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    needs: checks
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
     permissions:
       actions: read
       contents: read
@@ -69,21 +27,13 @@ jobs:
       id-token: write
       security-events: write
     with:
-      job-results: ${{ toJSON(needs) }}
+      job-results: ${{ needs.checks.outputs.job-results || toJSON(needs) }}
 
   complete:
     name: CI complete
     if: always()
-    needs:
-      - linter
-      - test
-      - test-action-setup-go
-      - test-action-lint
-      - test-action-test
-      - test-action-audit
-      - test-action-build
-      - reports
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    needs: [checks, reports]
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
     permissions: {}
     with:
       job-results: ${{ toJSON(needs) }}
