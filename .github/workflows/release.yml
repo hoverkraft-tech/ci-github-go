@@ -96,7 +96,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Publish retained archives and release notes
-        uses: hoverkraft-tech/ci-github-publish/actions/release/create@bf24f894f60a3def62a8750f3964d05acb052c11 # 3.1.2
+        uses: hoverkraft-tech/ci-github-publish/actions/release/create@9ab156fa0791c10ab8f27f50c28c69bdb664bdcc # 3.1.4
         with:
           config-overrides: ${{ inputs.release-config }}
           release-artifact-id: ${{ inputs.artifact-id }}
