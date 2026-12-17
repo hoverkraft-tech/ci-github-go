@@ -73,7 +73,7 @@ on:
 permissions: {}
 jobs:
   release:
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/release.yml@60a1b74e1f09926d87b23774577bb5b1522a04a6 # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/release.yml@dcc9e10f1938e4496a40edc4e90eb0a6294a8bb2 # 0.0.1
     permissions:
       actions: read
       contents: write
