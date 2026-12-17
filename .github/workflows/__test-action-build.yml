@@ -1,8 +1,10 @@
----
-name: Internal - Test build action
-"on":
-  workflow_call: null
+name: Internal - Tests for build action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,23 +24,33 @@ jobs:
         uses: $/actions/build
         with:
           working-directory: tests/go-project
+      - name: Assert - Run the default executable in the project directory
+        shell: bash
+        working-directory: tests/go-project
+        run: test "$(./ci-go-fixture)" = 5
+
       - name: Act - Build a custom output
         uses: $/actions/build
         with:
           working-directory: tests/go-project
-          command: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/fixture.a" .
-      - name: Assert - Custom command produced an archive
+          command: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/sample" .
+      - name: Assert - Run the custom build output
         shell: bash
-        run: test -s "$RUNNER_TEMP/fixture.a"
-      - name: Act - Propagate a custom build failure
+        run: test "$("$RUNNER_TEMP/sample")" = 5
+
+      - name: Act - Run a failing build command
+        id: failed-build
+        continue-on-error: true
         uses: $/actions/build
         with:
           working-directory: tests/go-project
           command: exit 19
-        id: failed-build
-        continue-on-error: true
       - name: Assert - Failed build fails the action
         shell: bash
-        run: test "$OUTCOME" = failure
         env:
           OUTCOME: ${{ steps.failed-build.outcome }}
+        run: test "$OUTCOME" = failure
+      - name: Cleanup - Remove build outputs
+        if: always()
+        shell: bash
+        run: rm -f tests/go-project/ci-go-fixture "$RUNNER_TEMP/sample"

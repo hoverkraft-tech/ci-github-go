@@ -36,7 +36,8 @@ updates:
           - "*"
   - package-ecosystem: npm
     directories:
-      - /
+      - "/actions/*"
+      - /tests/workflows
     schedule:
       interval: weekly
       day: friday

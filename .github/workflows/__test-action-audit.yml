@@ -1,8 +1,10 @@
----
-name: Internal - Test audit action
-"on":
-  workflow_call: null
+name: Internal - Tests for audit action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -24,4 +26,7 @@ jobs:
           working-directory: tests/go-project
       - name: Assert - Dependency metadata is unchanged
         shell: bash
-        run: git diff --exit-code -- tests/go-project/go.mod
+        working-directory: tests/go-project
+        run: |
+          changes=$(git status --porcelain -- go.mod go.sum)
+          test -z "$changes"

@@ -32,7 +32,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d606f77fad305ef07dfde3db5270f5e324019c97 # 4.2.4
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: run

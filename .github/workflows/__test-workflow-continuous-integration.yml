@@ -1,40 +1,63 @@
----
 name: Internal - Test continuous integration workflow
-"on":
-  workflow_call: null
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
-  configuration:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Assert - Workflow configuration tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@98d91b1cc347efc64cd5fb20bc0ebc076acad114 # 3.1.0
-        with:
-          command: test:ci
-          arguments: '["tests/config.test.cjs"]'
-          coverage: ""
-          comment: "false"
+  # Node.js CI already reviews dependency changes for the whole repository.
   fixture:
+    name: Act - Run the Go matrix with build and snapshot artifacts
     uses: $/.github/workflows/continuous-integration.yml
-    permissions:
+    permissions: &ci-permissions
+      actions: read
       contents: read
-      id-token: write
+      security-events: write
     with:
       working-directory: tests/go-project
       go-versions: '["1.26", "1.27"]'
       dependency-review: false
+      build: '{"command":"go build -mod=readonly -trimpath -o build/sample .","artifact":"build"}'
+      package: "true"
+
   checks-disabled:
+    name: Act - Disable checks for a missing project
     uses: $/.github/workflows/continuous-integration.yml
-    permissions:
-      contents: read
-      id-token: write
+    permissions: *ci-permissions
     with:
       checks: false
       working-directory: must-not-exist
       lint: exit 99
       test: exit 99
+      package: "true"
+
+  verify:
+    name: Assert - Verify the public artifact outputs
+    needs: [fixture, checks-disabled]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Assert - Disabled checks produced no artifacts
+        shell: bash
+        env:
+          BUILD_ID: ${{ needs.checks-disabled.outputs.build-artifact-id }}
+          PACKAGE_ID: ${{ needs.checks-disabled.outputs.package-artifact-id }}
+        run: test -z "$BUILD_ID$PACKAGE_ID"
+      - name: Assert - Download the retained build
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        with:
+          artifact-ids: ${{ needs.fixture.outputs.build-artifact-id }}
+          path: ${{ runner.temp }}/build
+      - name: Assert - Download the snapshot package
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        with:
+          artifact-ids: ${{ needs.fixture.outputs.package-artifact-id }}
+          path: ${{ runner.temp }}/snapshot
+      - name: Assert - The build contains the binary and the snapshot has valid checksums
+        shell: bash
+        working-directory: ${{ runner.temp }}/snapshot
+        run: |
+          test -s "$RUNNER_TEMP/build/sample"
+          sha256sum --check checksums.txt

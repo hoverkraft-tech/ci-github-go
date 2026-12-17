@@ -1,10 +1,6 @@
-package sample_test
+package main
 
-import (
-	"testing"
-
-	sample "example.com/ci-go-fixture"
-)
+import "testing"
 
 func TestSum(t *testing.T) {
 	t.Parallel()
@@ -18,7 +14,7 @@ func TestSum(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			if got := sample.Sum(test.left, test.right); got != test.want {
+			if got := Sum(test.left, test.right); got != test.want {
 				t.Errorf("Sum(%d, %d) = %d; want %d", test.left, test.right, got, test.want)
 			}
 		})

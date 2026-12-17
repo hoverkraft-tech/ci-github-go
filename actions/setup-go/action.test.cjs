@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const test = require("node:test");
+const { describe, it } = require("node:test");
 const {
   createWorkspace,
   runActionStep,
@@ -9,27 +9,36 @@ const {
 
 const actionFile = path.join(__dirname, "action.yml");
 
-test("setup rejects invalid booleans and missing project manifests", (t) => {
-  const directory = createWorkspace(t);
-  for (const value of ["false", "invalid"]) {
-    assert.notEqual(
-      runActionStep(actionFile, "validate", directory, {
-        INSTALL_DEPENDENCIES: value,
-      }).status,
-      0,
-    );
+describe("setup-go", () => {
+  for (const [description, manifest, install, error] of [
+    ["rejects a missing manifest", false, "false", /Missing go.mod/],
+    [
+      "validates the install option before the manifest",
+      false,
+      "invalid",
+      /install-dependencies/,
+    ],
+    ["allows setup without installation", true, "false", null],
+    [
+      "rejects a non-boolean install option",
+      true,
+      "invalid",
+      /install-dependencies/,
+    ],
+  ]) {
+    it(description, (t) => {
+      // Arrange
+      const directory = createWorkspace(t);
+      if (manifest) fs.writeFileSync(path.join(directory, "go.mod"), "");
+
+      // Act
+      const result = runActionStep(actionFile, "validate", directory, {
+        INSTALL_DEPENDENCIES: install,
+      });
+
+      // Assert
+      assert.equal(result.status, error ? 1 : 0, result.stderr);
+      if (error) assert.match(result.stderr, error);
+    });
   }
-  fs.writeFileSync(path.join(directory, "go.mod"), "");
-  assert.equal(
-    runActionStep(actionFile, "validate", directory, {
-      INSTALL_DEPENDENCIES: "false",
-    }).status,
-    0,
-  );
-  assert.notEqual(
-    runActionStep(actionFile, "validate", directory, {
-      INSTALL_DEPENDENCIES: "invalid",
-    }).status,
-    0,
-  );
 });

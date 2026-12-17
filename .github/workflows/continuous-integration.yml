@@ -10,16 +10,17 @@
 #   go:
 #     uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@main
 #     permissions:
+#       actions: read
 #       contents: read
-#       id-token: write
+#       security-events: write
 #     with:
 #       working-directory: .
 #       go-versions: '["1.26", "1.27"]'
 # ```
 #
-# An empty versions input uses project detection once. The last matrix entry is
+# An empty versions input uses project detection once. The highest configured version is
 # the primary version: lint, audit and build checks run there, and only
-# that version publishes coverage. Tests run on every entry with fail-fast disabled.
+# that version contributes coverage. Tests run on every entry with fail-fast disabled.
 # Duplicate, malformed and non-string versions are rejected. `runs-on` is a JSON
 # array of Linux labels and applies to every job, including configuration.
 #
@@ -31,8 +32,23 @@
 #
 # Dependency review runs only on pull requests. Disable it with
 # `dependency-review: false` when unavailable for the caller repository.
-# `audit: false` disables vulnerability scanning. Audit results depend on the
+# `audit: false` disables the dependency audit. Audit results depend on the
 # current vulnerability database and require network access.
+#
+# ### CodeQL
+#
+# CodeQL scans Go across the repository once per workflow call, regardless of
+# `working-directory` or the Go version matrix. Grant `security-events: write`
+# to the calling job. Common's linter scans GitHub Actions by default.
+#
+# Set `code-ql: ""` when [GitHub default setup](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled)
+# is active or another call already scans Go. To customize the scan, provide
+# a configuration file relative to the repository root.
+#
+# ```yaml
+# with:
+#   code-ql: '{"config-file":".github/codeql/config.yml"}'
+# ```
 #
 # ### Go projects
 #
@@ -64,34 +80,26 @@
 # inside the checkout. Each invocation uses a unique artifact name.
 # Build output is not published as a release.
 #
-# ### Reports and permissions
+# Set `package: "true"` to produce GoReleaser snapshot archives after enabled checks.
+# For releases, pass `package: '{"tag":"v1.2.3"}'` using the tag from
+# [prepare-package-release](prepare-package-release.md). The immutable
+# `package-artifact-id` is passed unchanged to [release](release.md). Packaging uses
+# the primary Go version and the project GoReleaser configuration; it never publishes.
 #
-# Tests retain JUnit and supported coverage files for seven days, including after
-# command failures. Lint retains parsed SARIF/Checkstyle reports. Only report files
-# are uploaded, with unique names for parallel calls; a job producing no reports
-# returns an empty `report-artifact-id`. Summaries and annotations work without PR
-# write permissions. Individual PR comments are not created.
+# ### Report artifacts
 #
-# Use the common
-# [ci-reports workflow](https://github.com/hoverkraft-tech/ci-github-common/blob/main/.github/workflows/ci-reports.yml)
-# for consolidated comments after standalone producer jobs; set `report-group` to
-# the outer calling job ID when required. Go coverage uses native `go tool cover` summaries and retains
-# `coverage.out` in separate `go-coverage-*` artifacts; the common parser handles
-# JUnit, not native Go coverage. Coverage details remain in each test job summary.
+# Every runtime retains validated JUnit test results. Lint and coverage run once
+# on the highest configured version; the default command disables instrumentation
+# on other versions. Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
+# The test action converts its native profile to standard line coverage with gocover-cobertura.
+# The lint and test actions validate their outputs and upload report artifacts,
+# including after command failure. Missing or malformed required reports fail the action.
 #
-# `test: '{"coverage":"codecov"}'` enables OIDC upload. The expected coverage file is
-# `coverage.out`. A custom command must produce
-# the applicable file. `coverage` controls publication, not collection, and an
-# empty value still retains JUnit results. The reusable workflow declares
-# `id-token: write` for Codecov and callers must grant it, including for default
-# GitHub reports. Standalone GitHub reporting requires only read permissions.
-# No repository-specific bot secrets are required by the public actions or workflow.
+# The caller publishes these artifacts once with `publish-ci-reports.yml`.
+# To send coverage to Coveralls, set `test-coverage-reporters: coveralls` on
+# that publishing job. The Go test input `coverage` controls collection only.
+# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.2/.github/workflows/publish-ci-reports.md#consumer-workflow).
 #
-# See [setup-go](../../actions/setup-go/README.md), [lint](../../actions/lint/README.md),
-# [test](../../actions/test/README.md) and [audit](../../actions/audit/README.md)
-# for standalone action usage. Pin the workflow to a reviewed commit SHA in production.
-
----
 name: Go Continuous Integration
 "on":
   workflow_call:
@@ -101,7 +109,7 @@ name: Go Continuous Integration
         type: string
         default: '["ubuntu-latest"]'
       checks:
-        description: Enable all checks, including build.
+        description: Enable checks, builds and optional packaging.
         type: boolean
         default: true
       working-directory:
@@ -109,21 +117,25 @@ name: Go Continuous Integration
         type: string
         default: .
       go-versions:
-        description: JSON array of Go versions. The last entry runs lint, audit and build and publishes coverage. Empty runs project detection once. An empty entry uses the project version.
+        description: JSON array of Go versions. Every version retains test results; the highest configured version runs lint, audit, build and coverage. Empty uses project detection once.
         type: string
         default: ""
       lint:
-        description: true for default checks, a trusted Bash command, or a JSON object with command. false, null or empty disables lint.
+        description: true for defaults, a Bash command or JSON options (command). false, null or empty disables lint.
         type: string
         default: "true"
       test:
-        description: true for default tests, a trusted Bash command, or a JSON object with command, coverage (`github`, `codecov` or empty), and race (boolean). false, null or empty disables tests. Coverage publication runs only on the last version; the command controls collection.
+        description: "true for defaults, a Bash command or JSON options (command, race, coverage). Supported report files are discovered automatically under CI_REPORTS_DIR. false, null or empty disables tests."
         type: string
         default: "true"
       audit:
         description: Check production dependencies for known vulnerabilities.
         type: boolean
         default: true
+      code-ql:
+        description: CodeQL language or JSON object with optional languages and config-file. An empty string disables CodeQL.
+        type: string
+        default: "go"
       dependency-review:
         description: Review dependency changes on pull requests. Requires GitHub dependency review availability.
         type: boolean
@@ -132,11 +144,18 @@ name: Go Continuous Integration
         description: true for go build, a trusted Bash command, or a JSON object with command and artifact (one project-relative directory). false, null or empty disables build.
         type: string
         default: "true"
+      package:
+        description: true for GoReleaser snapshot archives, or JSON with tag, goreleaser-version and artifact-paths. false, null or empty disables packaging. Runs after all enabled checks pass.
+        type: string
+        default: "false"
       golangci-lint-version:
         description: Pinned golangci-lint v2 release used by the lint action.
         type: string
         default: v2.15.0
     outputs:
+      package-artifact-id:
+        description: Immutable GoReleaser archive artifact ID, available only after successful packaging.
+        value: ${{ jobs.package.outputs.artifact-id }}
       build-artifact-id:
         description: Build artifact ID when build.artifact is configured.
         value: ${{ jobs.build.outputs.artifact-id }}
@@ -150,7 +169,9 @@ jobs:
       primary-version: ${{ steps.config.outputs.primary-version }}
       lint: ${{ steps.config.outputs.lint }}
       test: ${{ steps.config.outputs.test }}
+      code-ql: ${{ steps.config.outputs.code-ql }}
       build: ${{ steps.config.outputs.build }}
+      package: ${{ steps.config.outputs.package }}
     steps:
       - id: config
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -158,7 +179,9 @@ jobs:
           VERSIONS: ${{ inputs.go-versions }}
           LINT: ${{ inputs.lint }}
           TEST: ${{ inputs.test }}
+          CODE_QL: ${{ inputs.code-ql }}
           BUILD: ${{ inputs.build }}
+          PACKAGE: ${{ inputs.package }}
         with:
           script: |
             const versions = process.env.VERSIONS.trim() ? JSON.parse(process.env.VERSIONS) : [''];
@@ -167,36 +190,52 @@ jobs:
                 new Set(versions).size !== versions.length) {
               throw new Error('versions must be a nonempty JSON array of unique numeric version strings.');
             }
-            function options(name, input, defaults) {
+            function options(name, input, defaults, shorthand = 'command') {
               const value = input.trim();
               if (['', 'false', 'null'].includes(value)) return null;
               let config;
               if (value === 'true') config = {};
               else if (value.startsWith('{') || value.startsWith('[')) config = JSON.parse(value);
-              else config = {command: value};
-              if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error(name + ' must be a command or JSON object.');
+              else config = {[shorthand]: value};
+              if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error(name + ' must be a string or JSON object.');
               const unknown = Object.keys(config).filter(key => !Object.hasOwn(defaults, key));
               if (unknown.length) throw new Error('Unknown ' + name + ' options: ' + unknown.join(', '));
               config = {...defaults, ...config};
               for (const [key, value] of Object.entries(config)) {
-                if (typeof value !== typeof defaults[key]) throw new Error(name + '.' + key + ' has the wrong type.');
+                if (Array.isArray(defaults[key]) ? !Array.isArray(value) : typeof value !== typeof defaults[key]) throw new Error(name + '.' + key + ' has the wrong type.');
               }
               return config;
             }
             const lint = options('lint', process.env.LINT, {command: ''});
-            const test = options('test', process.env.TEST, {"command": "", "coverage": "github", "race": true});
-            if (test && !['', 'github', 'codecov'].includes(test.coverage)) throw new Error('test.coverage must be github, codecov or empty.');
+            const test = options('test', process.env.TEST, {command:'', coverage:true, race:true});
+            const codeQL = options('code-ql', process.env.CODE_QL, {languages: 'go', 'config-file': ''}, 'languages');
+            if (codeQL && !codeQL.languages.trim()) throw new Error('code-ql.languages must be a nonempty string.');
             const build = options('build', process.env.BUILD, {command: 'go build -mod=readonly -trimpath ./...', artifact: ''});
             const artifact = build?.artifact;
             if (artifact && (artifact === '.' || artifact.startsWith('/') || artifact.includes('\\') || artifact.split('/').includes('..') || /[\r\n*?]/.test(artifact))) {
               throw new Error('build.artifact must be one directory inside working-directory.');
             }
             if (build && !build.command.trim()) throw new Error('build.command must not be empty.');
+            const packaging = options('package', process.env.PACKAGE, {
+              tag: '', 'goreleaser-version': '~> v2',
+              'artifact-paths': 'dist/*.tar.gz\ndist/*.zip\ndist/checksums.txt'
+            });
+            core.setOutput('package', JSON.stringify(packaging));
             core.setOutput('build', JSON.stringify(build));
             core.setOutput('versions', versions);
-            core.setOutput('primary-version', versions.at(-1));
+            if (versions.length > 1 && versions.includes('')) throw new Error('Project detection cannot be mixed with explicit versions.');
+            const primary = [...versions].sort((a, b) => {
+              const left = a.split('.').map(Number); const right = b.split('.').map(Number);
+              for (let index = 0; index < 3; index++) {
+                const difference = (left[index] || 0) - (right[index] || 0);
+                if (difference) return difference;
+              }
+              return 0;
+            }).at(-1);
+            core.setOutput('primary-version', primary);
             core.setOutput('lint', JSON.stringify(lint));
             core.setOutput('test', JSON.stringify(test));
+            core.setOutput('code-ql', JSON.stringify(codeQL));
   dependency-review:
     if: inputs.checks && inputs.dependency-review && github.event_name == 'pull_request'
     runs-on: ${{ fromJSON(inputs.runs-on) }}
@@ -207,6 +246,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
   lint:
     if: inputs.checks && needs.configuration.outputs.lint != 'null'
@@ -215,6 +255,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     steps:
       - *checkout
       - &setup-primary
@@ -234,7 +275,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
+      actions: read
     steps:
       - *checkout
       - uses: $/actions/setup-go
@@ -245,12 +286,36 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           command: ${{ fromJSON(needs.configuration.outputs.test).command }}
-          coverage: ${{ matrix.version == needs.configuration.outputs.primary-version && fromJSON(needs.configuration.outputs.test).coverage || '' }}
+          coverage: ${{ matrix.version == needs.configuration.outputs.primary-version && fromJSON(needs.configuration.outputs.test).coverage && 'true' || 'false' }}
           race: ${{ fromJSON(needs.configuration.outputs.test).race }}
     strategy:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(needs.configuration.outputs.versions) }}
+  code-ql:
+    name: 🛡️ CodeQL Analysis
+    if: inputs.checks && needs.configuration.outputs.code-ql != 'null'
+    needs: configuration
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      # Use the same PR merge commit as Common's GitHub Actions scan.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *setup-primary
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
+          build-mode: ${{ fromJSON(needs.configuration.outputs.code-ql).languages == 'go' && 'autobuild' || '' }}
+          config-file: ${{ fromJSON(needs.configuration.outputs.code-ql).config-file }}
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
   audit:
     if: inputs.checks && inputs.audit
     needs: configuration
@@ -280,7 +345,7 @@ jobs:
           command: ${{ fromJSON(needs.configuration.outputs.build).command }}
       - id: artifact
         if: fromJSON(needs.configuration.outputs.build).artifact != ''
-        uses: hoverkraft-tech/ci-github-common/actions/working-directory@d606f77fad305ef07dfde3db5270f5e324019c97 # 4.2.4
+        uses: hoverkraft-tech/ci-github-common/actions/working-directory@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
         with:
           working-directory: ${{ inputs.working-directory }}/${{ fromJSON(needs.configuration.outputs.build).artifact }}
       - id: artifact-name
@@ -299,3 +364,29 @@ jobs:
           retention-days: 7
     outputs:
       artifact-id: ${{ steps.upload-build.outputs.artifact-id }}
+  package:
+    if: >-
+      !cancelled() && inputs.checks && needs.configuration.result == 'success' &&
+      needs.configuration.outputs.package != 'null' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [configuration, dependency-review, lint, test, code-ql, audit, build]
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - id: package
+        uses: $/actions/package
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          go-version: ${{ needs.configuration.outputs.primary-version }}
+          tag: ${{ fromJSON(needs.configuration.outputs.package).tag }}
+          goreleaser-version: ${{ fromJSON(needs.configuration.outputs.package).goreleaser-version }}
+          artifact-paths: ${{ fromJSON(needs.configuration.outputs.package).artifact-paths }}

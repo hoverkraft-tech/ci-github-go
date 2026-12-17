@@ -1,71 +1,43 @@
----
-name: Internal - Test lint action
-"on":
-  workflow_call: null
+name: Internal - Tests for lint action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
-    outputs:
-      artifact-id: ${{ steps.failed-lint.outputs.report-artifact-id }}
     steps:
       - name: Arrange - Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Assert - Action contract tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@98d91b1cc347efc64cd5fb20bc0ebc076acad114 # 3.1.0
-        with:
-          command: test:ci
-          arguments: '["actions/lint/action.test.cjs"]'
-          coverage: ""
-          comment: "false"
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Arrange - Install the project runtime and dependencies
         uses: $/actions/setup-go
         with:
           working-directory: tests/go-project
       - name: Act - Run the default lint checks
+        id: lint
         uses: $/actions/lint
         with:
           working-directory: tests/go-project
-      - name: Act - Retain diagnostics from a failing command
-        uses: $/actions/lint
+      - name: Assert - Download the lint artifact by ID
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
         with:
-          working-directory: tests/go-project
-          command: |
-            printf '%s\n' '<checkstyle version="4.3"><file name="fixture"><error line="1" severity="error" message="expected lint failure" source="fixture"/></file></checkstyle>' > checkstyle.xml
-            exit 23
-        id: failed-lint
-        continue-on-error: true
-      - name: Assert - Failure propagates and reports survive
+          artifact-ids: ${{ steps.lint.outputs.report-artifact-id }}
+          path: ${{ runner.temp }}/lint
+      - name: Assert - The lint report and native SARIF contain no findings
         shell: bash
+        working-directory: ${{ runner.temp }}/lint
         run: |
-          test "$OUTCOME" = failure
-          test -n "$ARTIFACT"
-        env:
-          OUTCOME: ${{ steps.failed-lint.outcome }}
-          ARTIFACT: ${{ steps.failed-lint.outputs.report-artifact-id }}
-  verify:
-    needs: lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Assert - Download retained lint reports
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ needs.lint.outputs.artifact-id }}
-          path: ${{ runner.temp }}/lint-reports
-      - name: Assert - Retained report contains the diagnostic
-        shell: bash
-        run: |
-          test -f "$REPORT_DIRECTORY/checkstyle.xml"
-          grep -q 'message="expected lint failure"' "$REPORT_DIRECTORY/checkstyle.xml"
-        env:
-          REPORT_DIRECTORY: ${{ runner.temp }}/lint-reports
+          jq -e '
+            .outcome == "success" and .errors == [] and
+            [.reports[].kind] == ["lint"] and .reports[0].issues == 0
+          ' report.json
+          jq -e '.runs[0].results == []' native/1-golangci-lint.sarif

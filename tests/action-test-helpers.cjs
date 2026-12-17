@@ -1,11 +1,13 @@
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { createRequire } = require("node:module");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const YAML = require("yaml");
 
 function loadActionStep(actionFile, id) {
-  const action = YAML.parse(fs.readFileSync(actionFile, "utf8"));
+  const { parse } = createRequire(actionFile)("yaml");
+  const action = parse(fs.readFileSync(actionFile, "utf8"));
   return action.runs.steps.find((step) => step.id === id);
 }
 
@@ -37,4 +39,29 @@ function runActionStep(actionFile, id, directory, env) {
   );
 }
 
-module.exports = { createWorkspace, loadActionStep, runActionStep };
+function assertCustomCommand(actionFile, t) {
+  // Arrange
+  const directory = createWorkspace(t);
+  const output = path.join(directory, "command output.txt");
+
+  // Act
+  const result = runActionStep(actionFile, "run", directory, {
+    COMMAND: 'printf "%s" "$VALUE" > "$OUTPUT"\nexit 17',
+    OUTPUT: output,
+    VALUE: 'quotes " and $(not-executed)',
+  });
+  const blank = runActionStep(actionFile, "run", directory, { COMMAND: "   " });
+
+  // Assert
+  assert.equal(result.status, 17, result.stderr);
+  assert.equal(blank.status, 1);
+  assert.match(blank.stderr, /only whitespace/);
+  assert.equal(fs.readFileSync(output, "utf8"), 'quotes " and $(not-executed)');
+}
+
+module.exports = {
+  assertCustomCommand,
+  createWorkspace,
+  loadActionStep,
+  runActionStep,
+};

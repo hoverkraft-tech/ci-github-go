@@ -1,0 +1,85 @@
+name: Internal - CI checks
+
+on:
+  workflow_call:
+    outputs:
+      job-results:
+        description: Every check result, supplied automatically by GitHub.
+        value: ${{ toJSON(jobs) }}
+
+permissions: {}
+
+jobs:
+  lint:
+    name: linter
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+      statuses: write
+
+  continuous-integration:
+    name: CI (${{ matrix.directory }})
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - actions/lint
+          - actions/package
+          - actions/setup-go
+          - actions/test
+          - tests/workflows
+    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@8f4aec59f27feb40a346096045a35165589ac67f # 5.0.1
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    with:
+      working-directory: ${{ matrix.directory }}
+      code-ql: ${{ strategy.job-index == 0 && 'javascript-typescript' || '' }}
+      dependency-review: ${{ strategy.job-index == 0 }}
+      test: '{"coverage":false}'
+
+  test-workflow-continuous-integration:
+    name: Test workflow "continuous-integration"
+    uses: $/.github/workflows/__test-workflow-continuous-integration.yml
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+  test-action-setup-go:
+    name: Test action "setup-go"
+    uses: $/.github/workflows/__test-action-setup-go.yml
+    permissions: &action-permissions
+      contents: read
+
+  test-action-audit:
+    name: Test action "audit"
+    uses: $/.github/workflows/__test-action-audit.yml
+    permissions: *action-permissions
+
+  test-action-build:
+    name: Test action "build"
+    uses: $/.github/workflows/__test-action-build.yml
+    permissions: *action-permissions
+
+  test-action-lint:
+    name: Test action "lint"
+    uses: $/.github/workflows/__test-action-lint.yml
+    permissions: &report-permissions
+      actions: read
+      contents: read
+
+  test-action-package:
+    name: Test action "package"
+    uses: $/.github/workflows/__test-action-package.yml
+    permissions: *action-permissions
+
+  test-action-test:
+    name: Test action "test"
+    uses: $/.github/workflows/__test-action-test.yml
+    permissions: *report-permissions
