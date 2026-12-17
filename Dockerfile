@@ -4,7 +4,3 @@ HEALTHCHECK --interval=5m --timeout=10s --start-period=30s --retries=3 CMD ["/bi
 ARG UID=1000
 ARG GID=1000
 USER ${UID}:${GID}
-
-ENV LOG_LEVEL=INFO \
-    GOTOOLCHAIN=local \
-    GO_CONFIG_FILE=../../tests/go-project/.golangci.yml

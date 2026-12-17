@@ -1,26 +1,9 @@
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const path = require("node:path");
-const test = require("node:test");
-const {
-  createWorkspace,
-  runActionStep,
-} = require("../../tests/action-test-helpers.cjs");
+const { describe, it } = require("node:test");
+const { assertCustomCommand } = require("../../tests/action-test-helpers.cjs");
 
-const actionFile = path.join(__dirname, "action.yml");
-
-test("custom commands retain quoting and fail without continuing to default tools", (t) => {
-  const directory = createWorkspace(t);
-  const output = path.join(directory, "command output.txt");
-  const result = runActionStep(actionFile, "run", directory, {
-    COMMAND: 'printf "%s" "$VALUE" > "$OUTPUT"\nexit 17',
-    OUTPUT: output,
-    VALUE: 'quotes " and $(not-executed)',
+describe("lint", () => {
+  it("preserves quoting and propagates custom command failures", (t) => {
+    assertCustomCommand(path.join(__dirname, "action.yml"), t);
   });
-  assert.equal(result.status, 17, result.stderr);
-  assert.notEqual(
-    runActionStep(actionFile, "run", directory, { COMMAND: "   " }).status,
-    0,
-  );
-  assert.equal(fs.readFileSync(output, "utf8"), 'quotes " and $(not-executed)');
 });

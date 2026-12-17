@@ -1,0 +1,37 @@
+name: Internal - Tests for package action
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Arrange - Check out the fixture and its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Act - Package a planned release without publishing
+        id: package
+        uses: $/actions/package
+        with:
+          working-directory: tests/go-project
+          tag: v0.0.0-ci.${{ github.run_id }}
+      - name: Assert - Download the package artifact by ID
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        with:
+          artifact-ids: ${{ steps.package.outputs.artifact-id }}
+          path: ${{ runner.temp }}/package
+      - name: Assert - Verify the checksum, planned version and executable
+        shell: bash
+        working-directory: ${{ runner.temp }}/package
+        run: |
+          sha256sum --check checksums.txt
+          tar -xzf "sample_0.0.0-ci.${GITHUB_RUN_ID}"_*.tar.gz
+          test "$(./sample)" = 5

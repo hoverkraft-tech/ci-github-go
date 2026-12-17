@@ -2,12 +2,12 @@
 
 Install Node.js from `.node-version`, npm, Go, a C compiler and golangci-lint v2, and Docker.
 Node.js and the development-only `yaml` dependency exercise the actual inline
-Actions configuration scripts. Lint and test actions share the internal
-[parse-ci-reports action](../../.github/actions/parse-ci-reports/README.md), which owns
-file selection, unique artifact naming and uploads.
+Actions configuration scripts. Lint and test actions use common `prepare-ci-reports` for fresh-file validation,
+execution identity and retention. Native parsers and publication live only in common.
 
 ```sh
 make setup
+make deps-audit
 make test
 make lint-fixture
 make test-fixture
@@ -36,43 +36,59 @@ through Dev Container features. Dependabot maintains the features and their
 [lockfile](../../.devcontainer/devcontainer-lock.json). Feature defaults select
 tool versions when rebuilding. Rebuild after changing the configuration or lockfile.
 
-## Coverage
+## Testing
 
-The Node tests execute workflow configuration directly to check matrix selection,
-disable switches and invalid input.
-Action contract tests live beside each action as `action.test.cjs`, including
-[setup](../../actions/setup-go/action.test.cjs),
-[lint](../../actions/lint/action.test.cjs), [test](../../actions/test/action.test.cjs)
-and [report parsing](../../.github/actions/parse-ci-reports/action.test.cjs).
-They execute the actual Bash and JavaScript from adjacent action metadata to
-check quoting, failure propagation, setup preconditions and artifact selection.
-`make test` discovers these files and the workflow configuration tests.
+The [CI matrix](../../.github/workflows/__checks.yml) calls
+[Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.1/.github/workflows/continuous-integration.md)
+once per test package. Each package installs its own dependencies and tests
+the Bash and JavaScript embedded in its component's YAML. Release tests use
+sample events and artifact metadata so they can run without publishing.
 
-In CI, each action's `action.test.cjs` runs in its dedicated
-`__test-action-*.yml` workflow, alongside checks for standalone setup, default
-commands, failure propagation and retrieval of retained reports.
-`__test-workflow-continuous-integration.yml` runs only the workflow configuration
-Node tests and calls the public workflow with real fixture versions and checks
-disabled behavior. `__shared-ci.yml` calls all these test workflows.
-The [`ci-github-nodejs` test action](https://github.com/hoverkraft-tech/ci-github-nodejs/tree/main/actions/test)
-handles Node setup and dependency caching, installs locked dependencies with
-lifecycle scripts disabled, and runs `test:ci` with the suite path from `arguments`.
-These GitHub runner/artifact boundaries cannot be covered by local unit tests.
-The fixture is deliberately small; it validates action wiring rather than the
-language's arithmetic implementation.
+Action tests live next to their metadata in `action.test.cjs`. The
+`tests/workflows` package runs a separate suite for each public workflow.
+
+- [Continuous integration](../../tests/workflows/continuous-integration.test.cjs) checks the version matrix, defaults and invalid inputs.
+- [Release preparation](../../tests/workflows/prepare-package-release.test.cjs) checks triggers, release status and tag recovery.
+- [Release publication](../../tests/workflows/release.test.cjs) checks artifact provenance and rejects untrusted events.
+
+Run `make test` for all script suites or `make test-fixture` for Go.
+To work on one suite, use its directory from the matrix.
+
+```sh
+npm --prefix actions/package ci --ignore-scripts
+npm --prefix actions/package test
+npm --prefix actions/package run test:watch
+```
+
+Common's linter scans GitHub Actions with CodeQL. The first Node.js matrix job
+runs JavaScript CodeQL and repository-wide dependency review. Go CI scans Go
+once for the fixture matrix. Local `make ci` includes `make deps-audit` for all
+npm lockfiles. The Go fixture has its own dependency audit in CI.
+
+Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
+The lint and test workflows use the returned IDs to download and check both
+the native files and Common's report. The package workflow creates a local
+prerelease tag, verifies the archive checksum and runs the executable.
+
+`__test-workflow-continuous-integration.yml` runs the Go matrix. A separate
+job consumes its build and snapshot artifacts by ID, as a caller would.
+It also verifies that disabling checks leaves both outputs empty.
+
+Super-Linter uses the image's bundled Go compiler and default golangci-lint rules.
+`make lint-fixture` and the lint action check Go formatting, module tidiness
+and the fixture's [golangci-lint rules](../../tests/go-project/.golangci.yml).
 
 ## Documentation
 
 Edit action metadata or workflow header comments, then run `make docs`.
-The same CI Dokumentor release as the shared `release-actions.yml` workflow
-updates the existing reference sections directly. Never edit generated action
-readmes or workflow reference files by hand.
-Usage belongs directly in generated action and workflow readmes. Put source
-guidance in action descriptions and workflow header comments so `make docs`
-preserves it. Contributor procedures belong here.
+CI Dokumentor refreshes the marked sections of `README.md` and the action and
+public workflow guides. It reads the Overview from the repository's About
+description. Set `GITHUB_TOKEN` when authentication is required or anonymous
+API limits are reached.
 
-Documentation generation reads GitHub metadata for repository logos and licensing.
-Set `GITHUB_TOKEN` when authentication is required or anonymous API limits are reached.
+Keep manual content outside the markers in `README.md`. Never edit generated guides
+by hand. Put usage instructions in action descriptions and workflow header
+comments so `make docs` preserves them. Contributor procedures belong here.
 
 ## Maintenance and releases
 
@@ -84,14 +100,17 @@ embedded tool versions and the Node version file. Release changes use Convention
 Commits and the shared `ci-github-publish` preparation, planning, creation and
 documentation workflows. Internal workflow filenames retain the `__` prefix.
 
-Set `CI_BOT_APP_CLIENT_ID` and `CI_BOT_APP_PRIVATE_KEY` for the internal release
-and Renovate automation. Enable the CI bot only after repository settings and
-branch protection are configured. Release and generated-documentation writes
-are gated on the client ID. Public CI needs none of these credentials.
+Main CI runs on pushes to main, tags and manual dispatches. The weekly release
+runs the same checks before planning a release. The release and Renovate jobs
+require the organization's variable `CI_BOT_APP_CLIENT_ID` and secret
+`CI_BOT_APP_PRIVATE_KEY`. Public workflows need neither credential.
 
-The release automation versions this Actions repository. It does not publish
-consumer libraries or application binaries. Configure consumer publishing in
-the consumer repository using its registry and release policy.
+The internal release automation versions this Actions repository. Consumer releases
+use `prepare-package-release.yml`, `continuous-integration.yml` with packaging enabled,
+and `release.yml`. Preparation returns `ready`, `no-changes` or `released`; only
+`ready` continues. The package action keeps platform targets and archive layout in
+the consumer's GoReleaser configuration. Publication consumes the validated artifact
+without rebuilding. See the generated workflow references.
 
 ## Branding
 
@@ -108,7 +127,33 @@ paragraphs; unique overview text and examples remain checked. The generator
 preserves these markers, and all Markdown sections still receive formatting and
 Markdown validation.
 
-The shared linter uses its bundled Go compiler (`GOTOOLCHAIN=local`) with the
-fixture configuration. This keeps its precompiled golangci-lint compatible with
-the compiler export format. Dedicated action tests also lint with the project
-toolchain and the action's pinned golangci-lint release.
+## Reporting boundary
+
+One outer `publish-ci-reports` job publishes all evidence. A separate required `CI complete`
+job calls `check-jobs.yml` to check every producer and reporting. Failed native tests
+fail the producer, while valid reports can still be published successfully.
+Unexpected skips fail the gate. Configure explicitly allowed conditional skips
+in the caller; the reporting workflow owns no skip policy.
+
+The Node contract suites execute inline workflow scripts; they retain JUnit results
+without requesting an empty JavaScript coverage measurement. The language fixture
+collects application coverage on its primary runtime.
+
+## Writing tests
+
+Keep each private `package.json` and `package-lock.json` next to its suite.
+Link `.node-version` to the repository's version file. Add the directory to
+the `continuous-integration` matrix. The Make targets discover packages under
+`actions/*` and `tests/*` automatically.
+
+Group script tests with `node:test` using `describe` and `it`. Mark the
+`// Arrange`, `// Act` and `// Assert` sections. Run the scripts from the
+component's YAML and check observable results, including the reason for
+expected failures. Use `t.after` to remove temporary workspaces.
+
+Use `Arrange -`, `Act -` and `Assert -` step names in the dedicated action
+workflows. Verify observable outputs and expected failures. Run necessary
+`Cleanup -` steps even when assertions fail. Register each workflow as a
+named `test-action-*` or `test-workflow-*` job in `__checks.yml`. Reuse
+Common's download action for artifact checks. Reserve cross-job tests for
+outputs that other jobs consume.
