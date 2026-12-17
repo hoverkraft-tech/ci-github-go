@@ -51,7 +51,7 @@ Requires a Linux runner with a supported Go toolchain. See the
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/package@dcc9e10f1938e4496a40edc4e90eb0a6294a8bb2 # 0.0.1
+- uses: hoverkraft-tech/ci-github-go/actions/package@0e79154eb1bc6ec9462746d15c7a2de73b051e32 # 1.0.0
   with:
     # Go project containing the GoReleaser v2 configuration.
     # Default: `.`
