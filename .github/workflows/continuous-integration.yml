@@ -308,12 +308,12 @@ jobs:
         with:
           persist-credentials: false
       - *setup-primary
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
           build-mode: ${{ fromJSON(needs.configuration.outputs.code-ql).languages == 'go' && 'autobuild' || '' }}
           config-file: ${{ fromJSON(needs.configuration.outputs.code-ql).config-file }}
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
   audit:
