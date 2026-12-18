@@ -34,7 +34,7 @@ runs:
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
       env:
-        GOVULNCHECK_VERSION: v1.10.0
+        GOVULNCHECK_VERSION: v1.11.0
         GOTOOLCHAIN: local
         GOWORK: "off"
       run: |
