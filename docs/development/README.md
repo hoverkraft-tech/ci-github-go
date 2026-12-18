@@ -110,9 +110,9 @@ The internal release automation versions this Actions repository. Consumer relea
 use `prepare-package-release.yml`, `continuous-integration.yml` with packaging enabled,
 and `release.yml`. Preparation returns `ready`, `no-changes` or `released`; only
 `ready` continues. The package action selects the project's GoReleaser file or
-a [shared preset](../../actions/package/presets). The Go workflow passes the
-prepared tag separately from the package settings. Publication consumes the
-validated artifact without rebuilding.
+a [shared preset](../../actions/package/presets). Pass the prepared tag as
+`package` or include it as `tag` in the [package options](../../.github/workflows/continuous-integration.md#distribution-packages).
+Publication consumes the validated artifact without rebuilding.
 
 To check a preset locally, run the command below from the fixture directory.
 Use the GoReleaser version pinned in the [package action](../../actions/package/action.yml).

@@ -158,35 +158,41 @@ describe("continuous-integration.yml", () => {
     }
   });
 
-  it("keeps packaging opt-in and accepts presets with an optional command", async () => {
+  it("keeps packaging opt-in and builds a snapshot when enabled without a tag", async () => {
     // Arrange
     const options = { preset: "binary", main: "./cmd/client" };
 
     // Act
     const defaults = await configure();
     const automatic = await configure({ PACKAGE: "true" });
-    const archive = await configure({ PACKAGE: "archive" });
-    const release = await configure({
-      PACKAGE: JSON.stringify(options),
-      RELEASE_TAG: "v1.2.3",
-    });
+    const custom = await configure({ PACKAGE: JSON.stringify(options) });
 
     // Assert
     assert.equal(defaults.package, "null");
-    assert.deepEqual(JSON.parse(automatic.package), { preset: "", main: "" });
-    assert.equal(JSON.parse(archive.package).preset, "archive");
-    assert.deepEqual(JSON.parse(release.package), options);
+    assert.deepEqual(JSON.parse(automatic.package), {
+      tag: "",
+      preset: "",
+      main: "",
+    });
+    assert.deepEqual(JSON.parse(custom.package), { ...options, tag: "" });
   });
 
-  it("rejects a release tag when packaging is disabled", async () => {
+  it("accepts a prepared tag directly or with explicit package options", async () => {
     // Arrange
-    const settings = { RELEASE_TAG: "v1.2.3" };
+    const tag = "v1.2.3-rc.1";
+    const options = { tag, preset: "archive", main: "./cmd/client" };
 
     // Act
-    const result = configure(settings);
+    const automatic = await configure({ PACKAGE: tag });
+    const custom = await configure({ PACKAGE: JSON.stringify(options) });
 
     // Assert
-    await assert.rejects(result, /release-tag requires package/);
+    assert.deepEqual(JSON.parse(automatic.package), {
+      tag,
+      preset: "",
+      main: "",
+    });
+    assert.deepEqual(JSON.parse(custom.package), options);
   });
 
   const invalidCommands = [
@@ -217,10 +223,11 @@ describe("continuous-integration.yml", () => {
     [
       "PACKAGE",
       [
-        '{"tag":"v1.2.3"}',
+        '{"tag":false}',
+        '{"preset":"unknown"}',
         '{"main":false}',
         '{"artifact-paths":"*"}',
-        "go build",
+        "binary",
         "[]",
       ],
       /package/,
