@@ -30,10 +30,10 @@
 
 ## Overview
 
-Publish the exact Go archives retained by continuous-integration.yml after successful validation.
+Publish the Go release files retained by continuous-integration.yml after successful validation.
 
 Call prepare-package-release.yml first. Continue only when its status is ready.
-Enable packaging in continuous-integration.yml with the prepared tag, then pass
+Enable packaging in continuous-integration.yml with the prepared release-tag, then pass
 package-artifact-id and that tag here. Use the same release-config throughout.
 Preparation handles no-change runs and already-published releases. A manual tag
 retry verifies the existing tag before packaging. Source tags are never overwritten.

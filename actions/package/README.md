@@ -31,15 +31,22 @@
 
 ## Overview
 
-Package GoReleaser archives and checksums without publishing.
+Package Go commands as archives or standalone binaries without publishing.
 
-Package Go binaries using the project GoReleaser v2 configuration without publishing.
-Check out the full Git history before calling this action. An empty tag produces
-snapshot archives; a planned tag packages the current commit and rejects tag conflicts.
-Only a local tag is created. The uploaded archives and checksums retain their run,
-commit and tag identity for release.yml. Call after all required validation.
-Requires a Linux runner with a supported Go toolchain. See the
-[release workflow](../../.github/workflows/release.md) for the complete release flow.
+Check out the full Git history before packaging. The action uses the project's
+GoReleaser configuration when present. Otherwise it packages a single Go command
+with the archive preset. Set `preset` to `archive` or `binary` to select a built-in
+configuration explicitly. Setting `main` also selects a preset. For multiple
+commands, choose one with `main: ./cmd/client` or provide a project configuration.
+
+Both presets build with CGO disabled for Linux and macOS (amd64 and arm64)
+and Windows (amd64), with SHA-256 checksums. Archives include a license and
+readme when available. A standalone `docs/usage/README.md` takes precedence.
+
+An empty tag builds a snapshot. A planned tag is created locally and must match
+the checked-out commit. The action stages archives, standalone executables and
+checksums by release name. Pass the artifact ID to the
+[release workflow](../../.github/workflows/release.md) after validation.
 
 <!-- overview:end -->
 
@@ -53,7 +60,7 @@ Requires a Linux runner with a supported Go toolchain. See the
 ```yaml
 - uses: hoverkraft-tech/ci-github-go/actions/package@0e79154eb1bc6ec9462746d15c7a2de73b051e32 # 1.0.0
   with:
-    # Go project containing the GoReleaser v2 configuration.
+    # Go project directory relative to the workspace.
     # Default: `.`
     working-directory: .
 
@@ -63,19 +70,11 @@ Requires a Linux runner with a supported Go toolchain. See the
     # Planned semantic-version tag, optionally prefixed with v. Empty builds snapshots.
     tag: ""
 
-    # GoReleaser v2 version constraint.
-    # Default: `~> v2`
-    goreleaser-version: ~> v2
+    # Use archive or binary. Empty selects the project configuration or defaults to archive.
+    preset: ""
 
-    # Archive and checksum globs relative to working-directory, one per line.
-    # Default: `dist/*.tar.gz
-    # dist/*.zip
-    # dist/checksums.txt
-    # `
-    artifact-paths: |
-      dist/*.tar.gz
-      dist/*.zip
-      dist/checksums.txt
+    # Project-relative Go command directory for a preset, such as ./cmd/client. Empty detects one command.
+    main: ""
 ```
 
 <!-- usage:end -->
@@ -84,13 +83,13 @@ Requires a Linux runner with a supported Go toolchain. See the
 
 ## Inputs
 
-| **Input**                | **Description**                                                                   | **Required** | **Default**                                                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **`working-directory`**  | Go project containing the GoReleaser v2 configuration.                            | **false**    | `.`                                                                                                                           |
-| **`go-version`**         | Go version for packaging; empty uses project detection.                           | **false**    | -                                                                                                                             |
-| **`tag`**                | Planned semantic-version tag, optionally prefixed with v. Empty builds snapshots. | **false**    | -                                                                                                                             |
-| **`goreleaser-version`** | GoReleaser v2 version constraint.                                                 | **false**    | `~&gt; v2`                                                                                                                    |
-| **`artifact-paths`**     | Archive and checksum globs relative to working-directory, one per line.           | **false**    | <!-- textlint-disable --><pre lang="text">dist/\*.tar.gz&#13;dist/\*.zip&#13;dist/checksums.txt</pre><!-- textlint-enable --> |
+| **Input**               | **Description**                                                                                      | **Required** | **Default** |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------ | ----------- |
+| **`working-directory`** | Go project directory relative to the workspace.                                                      | **false**    | `.`         |
+| **`go-version`**        | Go version for packaging; empty uses project detection.                                              | **false**    | -           |
+| **`tag`**               | Planned semantic-version tag, optionally prefixed with v. Empty builds snapshots.                    | **false**    | -           |
+| **`preset`**            | Use archive or binary. Empty selects the project configuration or defaults to archive.               | **false**    | -           |
+| **`main`**              | Project-relative Go command directory for a preset, such as ./cmd/client. Empty detects one command. | **false**    | -           |
 
 <!-- inputs:end -->
 
@@ -101,9 +100,9 @@ Requires a Linux runner with a supported Go toolchain. See the
 
 ## Outputs
 
-| **Output**        | **Description**                                                                   |
-| ----------------- | --------------------------------------------------------------------------------- |
-| **`artifact-id`** | Immutable artifact ID containing archives and checksums from this run and commit. |
+| **Output**        | **Description**                                                |
+| ----------------- | -------------------------------------------------------------- |
+| **`artifact-id`** | ID of the immutable release artifact from this run and commit. |
 
 <!-- outputs:end -->
 

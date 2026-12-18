@@ -61,3 +61,4 @@ jobs:
         run: |
           test -s "$RUNNER_TEMP/build/sample"
           sha256sum --check checksums.txt
+          test -s sample_*SNAPSHOT*_linux_amd64.tar.gz

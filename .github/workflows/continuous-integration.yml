@@ -80,11 +80,26 @@
 # inside the checkout. Each invocation uses a unique artifact name.
 # Build output is not published as a release.
 #
-# Set `package: "true"` to produce GoReleaser snapshot archives after enabled checks.
-# For releases, pass `package: '{"tag":"v1.2.3"}'` using the tag from
-# [prepare-package-release](prepare-package-release.md). The immutable
-# `package-artifact-id` is passed unchanged to [release](release.md). Packaging uses
-# the primary Go version and the project GoReleaser configuration; it never publishes.
+# ### Distribution packages
+#
+# Packaging is opt-in. Use `package: "true"` to honor a project GoReleaser file
+# or build archives automatically for a single command. An explicit preset
+# selects the shared configuration even if the project has its own file.
+#
+# | Package   | Linux and macOS (amd64, arm64) | Windows (amd64) |
+# | --------- | ------------------------------ | --------------- |
+# | `archive` | tar.gz                         | ZIP             |
+# | `binary`  | Executable                     | .exe            |
+#
+# Both presets include SHA-256 checksums. For more than one command, select
+# the one to distribute with `package: '{"preset":"binary","main":"./cmd/client"}'`.
+# For custom targets or multiple builds, use `package: "true"` and a project
+# `.goreleaser.yml`. The [package action](../../actions/package/README.md)
+# retains archives, standalone executables and checksum files.
+#
+# Without a tag the workflow builds a snapshot. For a release, pass the
+# [prepared tag](prepare-package-release.md) as `release-tag`. After validation,
+# pass the resulting `package-artifact-id` and that same tag to [release](release.md).
 #
 # ### Report artifacts
 #
@@ -145,16 +160,20 @@ name: Go Continuous Integration
         type: string
         default: "true"
       package:
-        description: true for GoReleaser snapshot archives, or JSON with tag, goreleaser-version and artifact-paths. false, null or empty disables packaging. Runs after all enabled checks pass.
+        description: Use true for automatic packaging, archive or binary for a preset, or JSON with preset and main. False, null or empty disables packaging.
         type: string
         default: "false"
+      release-tag:
+        description: Planned tag for packaging after validation. Leave empty for a snapshot.
+        type: string
+        default: ""
       golangci-lint-version:
         description: Pinned golangci-lint v2 release used by the lint action.
         type: string
         default: v2.15.0
     outputs:
       package-artifact-id:
-        description: Immutable GoReleaser archive artifact ID, available only after successful packaging.
+        description: Immutable release artifact ID, available only after successful packaging.
         value: ${{ jobs.package.outputs.artifact-id }}
       build-artifact-id:
         description: Build artifact ID when build.artifact is configured.
@@ -182,6 +201,7 @@ jobs:
           CODE_QL: ${{ inputs.code-ql }}
           BUILD: ${{ inputs.build }}
           PACKAGE: ${{ inputs.package }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
         with:
           script: |
             const versions = process.env.VERSIONS.trim() ? JSON.parse(process.env.VERSIONS) : [''];
@@ -216,10 +236,11 @@ jobs:
               throw new Error('build.artifact must be one directory inside working-directory.');
             }
             if (build && !build.command.trim()) throw new Error('build.command must not be empty.');
-            const packaging = options('package', process.env.PACKAGE, {
-              tag: '', 'goreleaser-version': '~> v2',
-              'artifact-paths': 'dist/*.tar.gz\ndist/*.zip\ndist/checksums.txt'
-            });
+            const packaging = options('package', process.env.PACKAGE, {preset: '', main: ''}, 'preset');
+            if (packaging && !['', 'archive', 'binary'].includes(packaging.preset)) {
+              throw new Error('Unknown package preset. Use archive or binary.');
+            }
+            if (!packaging && process.env.RELEASE_TAG) throw new Error('release-tag requires package to be enabled.');
             core.setOutput('package', JSON.stringify(packaging));
             core.setOutput('build', JSON.stringify(build));
             core.setOutput('versions', versions);
@@ -387,6 +408,6 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           go-version: ${{ needs.configuration.outputs.primary-version }}
-          tag: ${{ fromJSON(needs.configuration.outputs.package).tag }}
-          goreleaser-version: ${{ fromJSON(needs.configuration.outputs.package).goreleaser-version }}
-          artifact-paths: ${{ fromJSON(needs.configuration.outputs.package).artifact-paths }}
+          tag: ${{ inputs.release-tag }}
+          preset: ${{ fromJSON(needs.configuration.outputs.package).preset }}
+          main: ${{ fromJSON(needs.configuration.outputs.package).main }}

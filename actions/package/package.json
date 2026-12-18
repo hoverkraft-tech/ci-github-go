@@ -1,7 +1,7 @@
 {
   "name": "package-action-tests",
   "private": true,
-  "description": "Test Go package tags and artifact paths",
+  "description": "Test Go package configuration, tags and release files",
   "type": "commonjs",
   "scripts": {
     "test": "node --test",

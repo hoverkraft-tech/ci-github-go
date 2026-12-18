@@ -9,6 +9,9 @@ jobs:
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      matrix:
+        preset: [archive, binary]
     permissions:
       contents: read
     steps:
@@ -22,16 +25,31 @@ jobs:
         uses: $/actions/package
         with:
           working-directory: tests/go-project
+          preset: ${{ matrix.preset }}
           tag: v0.0.0-ci.${{ github.run_id }}
       - name: Assert - Download the package artifact by ID
         uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
         with:
           artifact-ids: ${{ steps.package.outputs.artifact-id }}
           path: ${{ runner.temp }}/package
-      - name: Assert - Verify the checksum, planned version and executable
+      - name: Assert - Verify the five downloads and run the Linux command
         shell: bash
         working-directory: ${{ runner.temp }}/package
+        env:
+          PRESET: ${{ matrix.preset }}
         run: |
+          test "$(wc -l < checksums.txt)" -eq 5
+          test "$(find . -type f | wc -l)" -eq 6
           sha256sum --check checksums.txt
-          tar -xzf "sample_0.0.0-ci.${GITHUB_RUN_ID}"_*.tar.gz
-          test "$(./sample)" = 5
+          name=${GITHUB_REPOSITORY##*/}
+          prefix="${name}_0.0.0-ci.${GITHUB_RUN_ID}"
+          if [[ "$PRESET" == archive ]]; then
+            unzip -t "${prefix}_windows_amd64.zip"
+            tar -xzf "${prefix}_linux_amd64.tar.gz"
+            executable="./$name"
+          else
+            test -s "${prefix}_windows_amd64.exe"
+            executable="./${prefix}_linux_amd64"
+            chmod +x "$executable"
+          fi
+          test "$("$executable")" = 5

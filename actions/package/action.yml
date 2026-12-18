@@ -1,20 +1,27 @@
-# Package Go binaries using the project GoReleaser v2 configuration without publishing.
-# Check out the full Git history before calling this action. An empty tag produces
-# snapshot archives; a planned tag packages the current commit and rejects tag conflicts.
-# Only a local tag is created. The uploaded archives and checksums retain their run,
-# commit and tag identity for release.yml. Call after all required validation.
-# Requires a Linux runner with a supported Go toolchain. See the
-# [release workflow](../../.github/workflows/release.md) for the complete release flow.
+# Check out the full Git history before packaging. The action uses the project's
+# GoReleaser configuration when present. Otherwise it packages a single Go command
+# with the archive preset. Set `preset` to `archive` or `binary` to select a built-in
+# configuration explicitly. Setting `main` also selects a preset. For multiple
+# commands, choose one with `main: ./cmd/client` or provide a project configuration.
+#
+# Both presets build with CGO disabled for Linux and macOS (amd64 and arm64)
+# and Windows (amd64), with SHA-256 checksums. Archives include a license and
+# readme when available. A standalone `docs/usage/README.md` takes precedence.
+#
+# An empty tag builds a snapshot. A planned tag is created locally and must match
+# the checked-out commit. The action stages archives, standalone executables and
+# checksums by release name. Pass the artifact ID to the
+# [release workflow](../../.github/workflows/release.md) after validation.
 ---
 name: Go - Package
-description: Package GoReleaser archives and checksums without publishing.
+description: Package Go commands as archives or standalone binaries without publishing.
 author: Hoverkraft
 branding:
   icon: package
   color: blue
 inputs:
   working-directory:
-    description: Go project containing the GoReleaser v2 configuration.
+    description: Go project directory relative to the workspace.
     default: .
   go-version:
     description: Go version for packaging; empty uses project detection.
@@ -22,18 +29,15 @@ inputs:
   tag:
     description: Planned semantic-version tag, optionally prefixed with v. Empty builds snapshots.
     default: ""
-  goreleaser-version:
-    description: GoReleaser v2 version constraint.
-    default: "~> v2"
-  artifact-paths:
-    description: Archive and checksum globs relative to working-directory, one per line.
-    default: |
-      dist/*.tar.gz
-      dist/*.zip
-      dist/checksums.txt
+  preset:
+    description: Use archive or binary. Empty selects the project configuration or defaults to archive.
+    default: ""
+  main:
+    description: Project-relative Go command directory for a preset, such as ./cmd/client. Empty detects one command.
+    default: ""
 outputs:
   artifact-id:
-    description: Immutable artifact ID containing archives and checksums from this run and commit.
+    description: ID of the immutable release artifact from this run and commit.
     value: ${{ steps.upload.outputs.artifact-id }}
 runs:
   using: composite
@@ -58,39 +62,90 @@ runs:
         else
           git -c tag.gpgSign=false tag -- "$RELEASE_TAG" "$GITHUB_SHA"
         fi
+    - name: Select a project configuration or a single Go command
+      id: config
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PRESET: ${{ inputs.preset }}
+        MAIN: ${{ inputs.main }}
+        CGO_ENABLED: "0"
+      run: |
+        if [[ -z "$PRESET$MAIN" ]]; then
+          for file in .config/goreleaser.{yml,yaml} .goreleaser.{yml,yaml} goreleaser.{yml,yaml}; do
+            if [[ -f "$file" ]]; then
+              echo "config=$file" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+        fi
+
+        preset=${PRESET:-archive}
+        case "$preset" in
+          archive|binary) ;;
+          *) echo "Use the archive or binary preset." >&2; exit 1 ;;
+        esac
+        if [[ -n "$MAIN" && "$MAIN" != . && "$MAIN" != ./* ]]; then
+          echo "Set main to a relative directory such as ./cmd/client." >&2
+          exit 1
+        fi
+        directory=$(go list -mod=readonly -f '{{if eq .Name "main"}}{{.Dir}}{{end}}' "${MAIN:-./...}")
+        if [[ -z "$directory" || "$directory" == *$'\n'* || ( "$directory" != "$PWD" && "$directory" != "$PWD/"* ) ]]; then
+          echo "Expected one Go command. Set main to its directory or provide a .goreleaser.yml file." >&2
+          exit 1
+        fi
+        {
+          echo "config=$GITHUB_ACTION_PATH/presets/$preset.yml"
+          echo "main=.${directory#"$PWD"}"
+        } >> "$GITHUB_OUTPUT"
     - name: Package without publication
+      id: goreleaser
       uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
       with:
-        version: ${{ inputs.goreleaser-version }}
+        version: v2.20.6
         workdir: ${{ inputs.working-directory }}
-        args: release --clean --skip=publish ${{ inputs.tag == '' && '--snapshot' || '' }}
+        args: >-
+          release --clean --skip=publish --config "${{ steps.config.outputs.config }}"
+          ${{ inputs.tag == '' && '--snapshot' || '' }}
       env:
         GITHUB_TOKEN: ${{ github.token }}
-    - id: artifact
+        GO_MAIN: ${{ steps.config.outputs.main }}
+    - name: Stage files under their release names
+      id: artifact
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
         DIRECTORY: ${{ inputs.working-directory }}
-        PATHS: ${{ inputs.artifact-paths }}
+        ARTIFACTS: ${{ steps.goreleaser.outputs.artifacts }}
         TAG: ${{ inputs.tag }}
       with:
         script: |
+          const fs = require('node:fs');
           const path = require('node:path');
-          const files = process.env.PATHS.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-          if (!files.length) throw new Error('artifact-paths must contain at least one path.');
-          const root = path.resolve(process.env.GITHUB_WORKSPACE);
-          const directory = path.resolve(root, process.env.DIRECTORY);
-          const resolved = files.map(file => path.resolve(directory, file));
-          if (resolved.some(file => !file.startsWith(directory + path.sep))) {
-            throw new Error('artifact-paths must stay inside working-directory.');
+          const files = JSON.parse(process.env.ARTIFACTS || '[]').filter(({type, extra}) =>
+            type === 'Archive' || type === 'Checksum' || (type === 'Binary' && extra?.Format === 'binary')
+          );
+          if (!files.some(file => file.type !== 'Checksum')) throw new Error('GoReleaser produced no archives or binaries.');
+
+          const root = fs.realpathSync(process.env.GITHUB_WORKSPACE);
+          const project = fs.realpathSync(path.resolve(root, process.env.DIRECTORY));
+          if (project !== root && !project.startsWith(root + path.sep)) throw new Error('Project outside workspace.');
+          const stage = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'go-release-'));
+          for (const file of files) {
+            if (!file.name || /^[.]|[/\\\r\n]/.test(file.name)) throw new Error('Invalid release filename.');
+            const source = fs.realpathSync(path.resolve(project, file.path));
+            if (!source.startsWith(project + path.sep) || !fs.statSync(source).isFile()) {
+              throw new Error('Expected a regular file inside the project.');
+            }
+            fs.copyFileSync(source, path.join(stage, file.name), fs.constants.COPYFILE_EXCL);
           }
-          core.setOutput('paths', resolved.join('\n'));
+          core.setOutput('path', stage);
           core.setOutput('name', `go-release-${process.env.TAG || 'snapshot'}-${context.runId}-${process.env.GITHUB_RUN_ATTEMPT}-${require('node:crypto').randomUUID()}`);
-    - name: Retain packaged archives
+    - name: Retain release files
       id: upload
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ steps.artifact.outputs.name }}
-        path: ${{ steps.artifact.outputs.paths }}
+        path: ${{ steps.artifact.outputs.path }}
         if-no-files-found: error
         compression-level: 0
         retention-days: 7
