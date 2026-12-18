@@ -20,7 +20,7 @@ inputs:
     default: .
   golangci-lint-version:
     description: Pinned golangci-lint v2 release.
-    default: v2.15.0
+    default: v2.16.0
   command:
     description:
       Trusted Bash replacement for the default checks. Write supported
