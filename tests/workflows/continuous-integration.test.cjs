@@ -158,23 +158,35 @@ describe("continuous-integration.yml", () => {
     }
   });
 
-  it("keeps packaging opt-in for snapshots and planned releases", async () => {
+  it("keeps packaging opt-in and accepts presets with an optional command", async () => {
     // Arrange
-    const tag = "v1.2.3";
+    const options = { preset: "binary", main: "./cmd/client" };
 
     // Act
     const defaults = await configure();
-    const snapshot = await configure({ PACKAGE: "true" });
-    const release = await configure({ PACKAGE: JSON.stringify({ tag }) });
+    const automatic = await configure({ PACKAGE: "true" });
+    const archive = await configure({ PACKAGE: "archive" });
+    const release = await configure({
+      PACKAGE: JSON.stringify(options),
+      RELEASE_TAG: "v1.2.3",
+    });
 
     // Assert
     assert.equal(defaults.package, "null");
-    assert.equal(JSON.parse(snapshot.package).tag, "");
-    assert.match(
-      JSON.parse(snapshot.package)["artifact-paths"],
-      /checksums[.]txt/,
-    );
-    assert.equal(JSON.parse(release.package).tag, tag);
+    assert.deepEqual(JSON.parse(automatic.package), { preset: "", main: "" });
+    assert.equal(JSON.parse(archive.package).preset, "archive");
+    assert.deepEqual(JSON.parse(release.package), options);
+  });
+
+  it("rejects a release tag when packaging is disabled", async () => {
+    // Arrange
+    const settings = { RELEASE_TAG: "v1.2.3" };
+
+    // Act
+    const result = configure(settings);
+
+    // Assert
+    await assert.rejects(result, /release-tag requires package/);
   });
 
   const invalidCommands = [
@@ -204,7 +216,13 @@ describe("continuous-integration.yml", () => {
     ],
     [
       "PACKAGE",
-      ['{"tag":false}', '{"unknown":true}', "go build", "[]"],
+      [
+        '{"tag":"v1.2.3"}',
+        '{"main":false}',
+        '{"artifact-paths":"*"}',
+        "go build",
+        "[]",
+      ],
       /package/,
     ],
   ]) {

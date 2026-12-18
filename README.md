@@ -43,11 +43,11 @@ The default race detector requires CGO and a C compiler.
 
 ## Reusable workflows
 
-| Workflow                                                                   | Description                                                                                       |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Go Continuous Integration](.github/workflows/continuous-integration.md)   | Run opinionated checks with project-owned configuration.                                          |
-| [Prepare Go Package Release](.github/workflows/prepare-package-release.md) | Plan a Go binary release before validation, without changing repository state.                    |
-| [Publish Go release](.github/workflows/release.md)                         | Publish the exact Go archives retained by continuous-integration.yml after successful validation. |
+| Workflow                                                                   | Description                                                                                      |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Go Continuous Integration](.github/workflows/continuous-integration.md)   | Run opinionated checks with project-owned configuration.                                         |
+| [Prepare Go Package Release](.github/workflows/prepare-package-release.md) | Plan a Go binary release before validation, without changing repository state.                   |
+| [Publish Go release](.github/workflows/release.md)                         | Publish the Go release files retained by continuous-integration.yml after successful validation. |
 
 <!-- workflows:end -->
 
@@ -64,7 +64,7 @@ for publishing one report across all tested versions.
 | [Audit Go](actions/audit/README.md)       | Check reachable vulnerabilities with the official govulncheck tool.                     |
 | [Build Go](actions/build/README.md)       | Compile Go packages without rewriting module metadata.                                  |
 | [Lint Go](actions/lint/README.md)         | Check gofmt, module tidiness and golangci-lint v2 diagnostics.                          |
-| [Go - Package](actions/package/README.md) | Package GoReleaser archives and checksums without publishing.                           |
+| [Go - Package](actions/package/README.md) | Package Go commands as archives or standalone binaries without publishing.              |
 | [Setup Go](actions/setup-go/README.md)    | Install the project toolchain, cache modules and verify dependencies.                   |
 | [Test Go](actions/test/README.md)         | Run Go tests with detailed JUnit results on every runtime and optional native coverage. |
 

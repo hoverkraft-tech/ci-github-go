@@ -67,8 +67,9 @@ npm lockfiles. The Go fixture has its own dependency audit in CI.
 
 Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
 The lint and test workflows use the returned IDs to download and check both
-the native files and Common's report. The package workflow creates a local
-prerelease tag, verifies the archive checksum and runs the executable.
+the native files and Common's report. The package workflow tests each preset
+against a local prerelease tag, verifies the five checksums and runs the
+downloaded Linux executable.
 
 `__test-workflow-continuous-integration.yml` runs the Go matrix. A separate
 job consumes its build and snapshot artifacts by ID, as a caller would.
@@ -108,9 +109,23 @@ require the organization's variable `CI_BOT_APP_CLIENT_ID` and secret
 The internal release automation versions this Actions repository. Consumer releases
 use `prepare-package-release.yml`, `continuous-integration.yml` with packaging enabled,
 and `release.yml`. Preparation returns `ready`, `no-changes` or `released`; only
-`ready` continues. The package action keeps platform targets and archive layout in
-the consumer's GoReleaser configuration. Publication consumes the validated artifact
-without rebuilding. See the generated workflow references.
+`ready` continues. The package action selects the project's GoReleaser file or
+a [shared preset](../../actions/package/presets). The Go workflow passes the
+prepared tag separately from the package settings. Publication consumes the
+validated artifact without rebuilding.
+
+To check a preset locally, run the command below from the fixture directory.
+Use the GoReleaser version pinned in the [package action](../../actions/package/action.yml).
+Set `GO_MAIN` to the command directory and substitute `binary.yml` to test
+standalone downloads.
+
+```sh
+GO_MAIN=. goreleaser release --snapshot --clean --skip=publish --config ../../actions/package/presets/archive.yml
+```
+
+Check `dist/artifacts.json` when updating GoReleaser. An intermediate binary
+and a standalone download can share a path. Only the latter has
+`extra.Format` set to `binary`. Its release name must match the checksums.
 
 ## Branding
 

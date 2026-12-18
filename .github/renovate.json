@@ -8,6 +8,13 @@
   "customManagers": [
     {
       "customType": "regex",
+      "managerFilePatterns": ["/^actions/package/action\\.yml$/"],
+      "matchStrings": ["version: (?<currentValue>v[0-9.]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "goreleaser/goreleaser"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/^actions/test/action\\.yml$/"],
       "matchStrings": ["GOTESTSUM_VERSION: (?<currentValue>v[^\\s]+)"],
       "datasourceTemplate": "go",

@@ -1,0 +1,17 @@
+---
+version: 2
+
+builds:
+  - main: "{{ .Env.GO_MAIN }}"
+    env: [CGO_ENABLED=0]
+    targets:
+      [linux_amd64, linux_arm64, darwin_amd64, darwin_arm64, windows_amd64]
+
+archives:
+  - formats: [binary]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  disable: true
