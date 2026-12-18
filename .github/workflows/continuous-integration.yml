@@ -82,24 +82,28 @@
 #
 # ### Distribution packages
 #
-# Packaging is opt-in. Use `package: "true"` to honor a project GoReleaser file
-# or build archives automatically for a single command. An explicit preset
-# selects the shared configuration even if the project has its own file.
+# Omit `package` to skip packaging. Set `package: "true"` for a snapshot or
+# pass a version tag such as `package: "v1.2.3"` for a release build. Both use
+# the project's GoReleaser file when present. Otherwise, a single Go command
+# is packaged with the archive preset.
 #
-# | Package   | Linux and macOS (amd64, arm64) | Windows (amd64) |
+# | Preset    | Linux and macOS (amd64, arm64) | Windows (amd64) |
 # | --------- | ------------------------------ | --------------- |
 # | `archive` | tar.gz                         | ZIP             |
 # | `binary`  | Executable                     | .exe            |
 #
-# Both presets include SHA-256 checksums. For more than one command, select
-# the one to distribute with `package: '{"preset":"binary","main":"./cmd/client"}'`.
-# For custom targets or multiple builds, use `package: "true"` and a project
-# `.goreleaser.yml`. The [package action](../../actions/package/README.md)
-# retains archives, standalone executables and checksum files.
+# Both presets include SHA-256 checksums. Use JSON to select a preset or
+# command explicitly, overriding the project file. Omit `tag` for a snapshot.
 #
-# Without a tag the workflow builds a snapshot. For a release, pass the
-# [prepared tag](prepare-package-release.md) as `release-tag`. After validation,
-# pass the resulting `package-artifact-id` and that same tag to [release](release.md).
+# ```yaml
+# with:
+#   package: '{"tag":"v1.2.3","preset":"binary","main":"./cmd/client"}'
+# ```
+#
+# When [release preparation](prepare-package-release.md) returns `ready`,
+# use `package: ${{ needs.prepare.outputs.tag }}`. After validation, pass
+# `package-artifact-id` and the same tag to [release](release.md). The
+# [package action](../../actions/package/README.md) never publishes files.
 #
 # ### Report artifacts
 #
@@ -160,13 +164,9 @@ name: Go Continuous Integration
         type: string
         default: "true"
       package:
-        description: Use true for automatic packaging, archive or binary for a preset, or JSON with preset and main. False, null or empty disables packaging.
+        description: Use "true" for a snapshot, a version tag for a release build, or JSON with tag, preset and main. False, null or empty disables packaging.
         type: string
         default: "false"
-      release-tag:
-        description: Planned tag for packaging after validation. Leave empty for a snapshot.
-        type: string
-        default: ""
       golangci-lint-version:
         description: Pinned golangci-lint v2 release used by the lint action.
         type: string
@@ -201,7 +201,6 @@ jobs:
           CODE_QL: ${{ inputs.code-ql }}
           BUILD: ${{ inputs.build }}
           PACKAGE: ${{ inputs.package }}
-          RELEASE_TAG: ${{ inputs.release-tag }}
         with:
           script: |
             const versions = process.env.VERSIONS.trim() ? JSON.parse(process.env.VERSIONS) : [''];
@@ -236,11 +235,13 @@ jobs:
               throw new Error('build.artifact must be one directory inside working-directory.');
             }
             if (build && !build.command.trim()) throw new Error('build.command must not be empty.');
-            const packaging = options('package', process.env.PACKAGE, {preset: '', main: ''}, 'preset');
+            const packaging = options('package', process.env.PACKAGE, {tag: '', preset: '', main: ''}, 'tag');
+            if (packaging?.tag && !/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(packaging.tag)) {
+              throw new Error('package.tag must be a semantic version, optionally prefixed with v.');
+            }
             if (packaging && !['', 'archive', 'binary'].includes(packaging.preset)) {
               throw new Error('Unknown package preset. Use archive or binary.');
             }
-            if (!packaging && process.env.RELEASE_TAG) throw new Error('release-tag requires package to be enabled.');
             core.setOutput('package', JSON.stringify(packaging));
             core.setOutput('build', JSON.stringify(build));
             core.setOutput('versions', versions);
@@ -408,6 +409,6 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           go-version: ${{ needs.configuration.outputs.primary-version }}
-          tag: ${{ inputs.release-tag }}
+          tag: ${{ fromJSON(needs.configuration.outputs.package).tag }}
           preset: ${{ fromJSON(needs.configuration.outputs.package).preset }}
           main: ${{ fromJSON(needs.configuration.outputs.package).main }}

@@ -114,24 +114,28 @@ Build output is not published as a release.
 
 ### Distribution packages
 
-Packaging is opt-in. Use `package: "true"` to honor a project GoReleaser file
-or build archives automatically for a single command. An explicit preset
-selects the shared configuration even if the project has its own file.
+Omit `package` to skip packaging. Set `package: "true"` for a snapshot or
+pass a version tag such as `package: "v1.2.3"` for a release build. Both use
+the project's GoReleaser file when present. Otherwise, a single Go command
+is packaged with the archive preset.
 
-| Package   | Linux and macOS (amd64, arm64) | Windows (amd64) |
+| Preset    | Linux and macOS (amd64, arm64) | Windows (amd64) |
 | --------- | ------------------------------ | --------------- |
 | `archive` | tar.gz                         | ZIP             |
 | `binary`  | Executable                     | .exe            |
 
-Both presets include SHA-256 checksums. For more than one command, select
-the one to distribute with `package: '{"preset":"binary","main":"./cmd/client"}'`.
-For custom targets or multiple builds, use `package: "true"` and a project
-`.goreleaser.yml`. The [package action](../../actions/package/README.md)
-retains archives, standalone executables and checksum files.
+Both presets include SHA-256 checksums. Use JSON to select a preset or
+command explicitly, overriding the project file. Omit `tag` for a snapshot.
 
-Without a tag the workflow builds a snapshot. For a release, pass the
-[prepared tag](prepare-package-release.md) as `release-tag`. After validation,
-pass the resulting `package-artifact-id` and that same tag to [release](release.md).
+```yaml
+with:
+  package: '{"tag":"v1.2.3","preset":"binary","main":"./cmd/client"}'
+```
+
+When [release preparation](prepare-package-release.md) returns `ready`,
+use `package: ${{ needs.prepare.outputs.tag }}`. After validation, pass
+`package-artifact-id` and the same tag to [release](release.md). The
+[package action](../../actions/package/README.md) never publishes files.
 
 ### Report artifacts
 
@@ -216,12 +220,9 @@ jobs:
       # Default: `true`
       build: "true"
 
-      # Use true for automatic packaging, archive or binary for a preset, or JSON with preset and main. False, null or empty disables packaging.
+      # Use "true" for a snapshot, a version tag for a release build, or JSON with tag, preset and main. False, null or empty disables packaging.
       # Default: `false`
       package: "false"
-
-      # Planned tag for packaging after validation. Leave empty for a snapshot.
-      release-tag: ""
 
       # Pinned golangci-lint v2 release used by the lint action.
       # Default: `v2.15.0`
@@ -248,8 +249,7 @@ jobs:
 | **`code-ql`**               | CodeQL language or JSON object with optional languages and config-file. An empty string disables CodeQL.                                                                                    | **false**    | **string**  | `go`                |
 | **`dependency-review`**     | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                                 | **false**    | **boolean** | `true`              |
 | **`build`**                 | true for go build, a trusted Bash command, or a JSON object with command and artifact (one project-relative directory). false, null or empty disables build.                                | **false**    | **string**  | `true`              |
-| **`package`**               | Use true for automatic packaging, archive or binary for a preset, or JSON with preset and main. False, null or empty disables packaging.                                                    | **false**    | **string**  | `false`             |
-| **`release-tag`**           | Planned tag for packaging after validation. Leave empty for a snapshot.                                                                                                                     | **false**    | **string**  | -                   |
+| **`package`**               | Use "true" for a snapshot, a version tag for a release build, or JSON with tag, preset and main. False, null or empty disables packaging.                                                   | **false**    | **string**  | `false`             |
 | **`golangci-lint-version`** | Pinned golangci-lint v2 release used by the lint action.                                                                                                                                    | **false**    | **string**  | `v2.15.0`           |
 
 <!-- inputs:end -->
