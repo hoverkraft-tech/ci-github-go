@@ -170,7 +170,7 @@ name: Go Continuous Integration
       golangci-lint-version:
         description: Pinned golangci-lint v2 release used by the lint action.
         type: string
-        default: v2.15.0
+        default: v2.16.0
     outputs:
       package-artifact-id:
         description: Immutable release artifact ID, available only after successful packaging.
