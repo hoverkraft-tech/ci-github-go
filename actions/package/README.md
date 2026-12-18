@@ -58,7 +58,7 @@ checksums by release name. Pass the artifact ID to the
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/package@0e79154eb1bc6ec9462746d15c7a2de73b051e32 # 1.0.0
+- uses: hoverkraft-tech/ci-github-go/actions/package@2024e7c48188c313b8dda2c217467197f62df5f2 # 2.0.0
   with:
     # Go project directory relative to the workspace.
     # Default: `.`
