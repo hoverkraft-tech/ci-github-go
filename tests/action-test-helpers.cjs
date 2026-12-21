@@ -62,6 +62,5 @@ function assertCustomCommand(actionFile, t) {
 module.exports = {
   assertCustomCommand,
   createWorkspace,
-  loadActionStep,
   runActionStep,
 };

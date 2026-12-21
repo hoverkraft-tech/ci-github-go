@@ -5,13 +5,11 @@ const path = require("node:path");
 const { describe, it } = require("node:test");
 const {
   createWorkspace,
-  loadActionStep,
   runActionStep,
 } = require("../../tests/action-test-helpers.cjs");
-const { runScript } = require("../../tests/github-script.cjs");
+const { ReleaseArtifacts } = require("./src/ReleaseArtifacts.cjs");
 
 const actionFile = path.join(__dirname, "action.yml");
-const artifact = loadActionStep(actionFile, "artifact");
 
 function createRepository(t) {
   const directory = createWorkspace(t);
@@ -54,17 +52,15 @@ function selectConfig(directory, main = "") {
   });
 }
 
-function stage(directory, files) {
-  return runScript(artifact, {
-    context: { runId: 42 },
-    env: {
-      GITHUB_WORKSPACE: directory,
-      RUNNER_TEMP: directory,
-      DIRECTORY: "project",
-      ARTIFACTS: JSON.stringify(files),
-      TAG: "v1.2.3",
-      GITHUB_RUN_ATTEMPT: "2",
-    },
+function stage(directory, files, project = "project") {
+  return ReleaseArtifacts.stage({
+    workspace: directory,
+    tempDirectory: directory,
+    directory: project,
+    artifacts: files,
+    tag: "v1.2.3",
+    runId: 42,
+    attempt: "2",
   });
 }
 
@@ -163,7 +159,7 @@ describe("package", () => {
     assert.match(fs.readFileSync(outputs, "utf8"), /main=\.\/cmd\/helper/);
   });
 
-  it("stages only final files under their release names for this run", async (t) => {
+  it("stages only final files under their release names for this run", (t) => {
     // Arrange
     const directory = createWorkspace(t);
     const project = path.join(directory, "project");
@@ -184,7 +180,7 @@ describe("package", () => {
       fs.writeFileSync(path.join(project, file.path), file.path);
 
     // Act
-    const outputs = await stage(directory, files);
+    const outputs = stage(directory, files);
 
     // Assert
     assert.deepEqual(fs.readdirSync(outputs.path).sort(), [
@@ -199,7 +195,20 @@ describe("package", () => {
     assert.match(outputs.name, /^go-release-v1\.2\.3-42-2-/);
   });
 
-  it("rejects incomplete, escaping and colliding release files", async (t) => {
+  it("rejects a project linked outside the workspace", (t) => {
+    // Arrange
+    const workspace = createWorkspace(t);
+    const archive = { type: "Archive", name: "app.zip", path: "app.zip" };
+    fs.symlinkSync("..", path.join(workspace, "linked"));
+
+    // Act
+    const run = () => stage(workspace, [archive], "linked");
+
+    // Assert
+    assert.throws(run, /Project outside workspace/);
+  });
+
+  it("rejects incomplete, escaping and colliding release files", (t) => {
     // Arrange
     const directory = createWorkspace(t);
     const project = path.join(directory, "project");
@@ -216,10 +225,10 @@ describe("package", () => {
       [[archive, archive], /EEXIST/],
     ]) {
       // Act
-      const result = stage(directory, files);
+      const run = () => stage(directory, files);
 
       // Assert
-      await assert.rejects(result, reason);
+      assert.throws(run, reason);
     }
   });
 });

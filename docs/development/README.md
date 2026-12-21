@@ -41,7 +41,7 @@ tool versions when rebuilding. Rebuild after changing the configuration or lockf
 The [CI matrix](../../.github/workflows/__checks.yml) calls
 [Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.1/.github/workflows/continuous-integration.md)
 once per test package. Each package installs its own dependencies and tests
-the Bash and JavaScript embedded in its component's YAML. Release tests use
+the scripts its action or workflow runs. Release tests use
 sample events and artifact metadata so they can run without publishing.
 
 Action tests live next to their metadata in `action.test.cjs`. The
@@ -150,9 +150,10 @@ fail the producer, while valid reports can still be published successfully.
 Unexpected skips fail the gate. Configure explicitly allowed conditional skips
 in the caller; the reporting workflow owns no skip policy.
 
-The Node contract suites execute inline workflow scripts; they retain JUnit results
-without requesting an empty JavaScript coverage measurement. The language fixture
-collects application coverage on its primary runtime.
+All Node.js suites report test results. The package suite also collects coverage
+for [GoReleaser staging](../../actions/package/src). The composite action loads the
+same module through `github.action_path`. Bash and inline workflow tests report
+results only. The language fixture collects application coverage on its primary runtime.
 
 ## Writing tests
 
