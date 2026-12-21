@@ -25,12 +25,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory:
-          - actions/lint
-          - actions/package
-          - actions/setup-go
-          - actions/test
-          - tests/workflows
+        include:
+          - directory: actions/lint
+          - directory: actions/package
+            coverage: true
+          - directory: actions/setup-go
+          - directory: actions/test
+          - directory: tests/workflows
     uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@8f4aec59f27feb40a346096045a35165589ac67f # 5.0.1
     permissions:
       actions: read
@@ -41,8 +42,7 @@ jobs:
       working-directory: ${{ matrix.directory }}
       code-ql: ${{ strategy.job-index == 0 && 'javascript-typescript' || '' }}
       dependency-review: ${{ strategy.job-index == 0 }}
-      # Only the package suite exercises JavaScript source files. Other suites execute inline scripts.
-      test: ${{ matrix.directory == 'actions/package' && 'auto' || '{"coverage":false}' }}
+      test: ${{ matrix.coverage && 'auto' || '{"coverage":false}' }}
 
   test-workflow-continuous-integration:
     name: Test workflow "continuous-integration"

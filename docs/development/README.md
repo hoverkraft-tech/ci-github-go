@@ -159,8 +159,8 @@ results only. The language fixture collects application coverage on its primary 
 
 Keep each private `package.json` and `package-lock.json` next to its suite.
 Link `.node-version` to the repository's version file. Add the directory to
-the `continuous-integration` matrix. The Make targets discover packages under
-`actions/*` and `tests/*` automatically.
+the `continuous-integration` matrix. Set `coverage: true` on entries that test
+JavaScript source files. Make discovers packages under `actions/*` and `tests/*`.
 
 Group script tests with `node:test` using `describe` and `it`. Mark the
 `// Arrange`, `// Act` and `// Assert` sections. Run the scripts from the
