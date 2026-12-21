@@ -1,7 +1,6 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
-const { runScript } = require("../github-script.cjs");
-const { loadWorkflow } = require("./load-workflow.cjs");
+const { loadWorkflow, runScript } = require("./load-workflow.cjs");
 
 const { steps } = loadWorkflow("prepare-package-release").jobs.prepare;
 

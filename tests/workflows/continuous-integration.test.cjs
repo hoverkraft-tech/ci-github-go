@@ -1,7 +1,6 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
-const { runScript } = require("../github-script.cjs");
-const { loadWorkflow } = require("./load-workflow.cjs");
+const { loadWorkflow, runScript } = require("./load-workflow.cjs");
 
 const workflow = loadWorkflow("continuous-integration");
 const config = workflow.jobs.configuration.steps.find(

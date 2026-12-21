@@ -41,7 +41,8 @@ jobs:
       working-directory: ${{ matrix.directory }}
       code-ql: ${{ strategy.job-index == 0 && 'javascript-typescript' || '' }}
       dependency-review: ${{ strategy.job-index == 0 }}
-      test: '{"coverage":false}'
+      # Only the package suite exercises JavaScript source files. Other suites execute inline scripts.
+      test: ${{ matrix.directory == 'actions/package' && 'auto' || '{"coverage":false}' }}
 
   test-workflow-continuous-integration:
     name: Test workflow "continuous-integration"

@@ -114,32 +114,24 @@ runs:
       id: artifact
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        ACTION_PATH: ${{ github.action_path }}
         DIRECTORY: ${{ inputs.working-directory }}
         ARTIFACTS: ${{ steps.goreleaser.outputs.artifacts }}
         TAG: ${{ inputs.tag }}
       with:
         script: |
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const files = JSON.parse(process.env.ARTIFACTS || '[]').filter(({type, extra}) =>
-            type === 'Archive' || type === 'Checksum' || (type === 'Binary' && extra?.Format === 'binary')
-          );
-          if (!files.some(file => file.type !== 'Checksum')) throw new Error('GoReleaser produced no archives or binaries.');
-
-          const root = fs.realpathSync(process.env.GITHUB_WORKSPACE);
-          const project = fs.realpathSync(path.resolve(root, process.env.DIRECTORY));
-          if (project !== root && !project.startsWith(root + path.sep)) throw new Error('Project outside workspace.');
-          const stage = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'go-release-'));
-          for (const file of files) {
-            if (!file.name || /^[.]|[/\\\r\n]/.test(file.name)) throw new Error('Invalid release filename.');
-            const source = fs.realpathSync(path.resolve(project, file.path));
-            if (!source.startsWith(project + path.sep) || !fs.statSync(source).isFile()) {
-              throw new Error('Expected a regular file inside the project.');
-            }
-            fs.copyFileSync(source, path.join(stage, file.name), fs.constants.COPYFILE_EXCL);
-          }
-          core.setOutput('path', stage);
-          core.setOutput('name', `go-release-${process.env.TAG || 'snapshot'}-${context.runId}-${process.env.GITHUB_RUN_ATTEMPT}-${require('node:crypto').randomUUID()}`);
+          const { ReleaseArtifacts } = require(`${process.env.ACTION_PATH}/src/ReleaseArtifacts.cjs`);
+          const { name, path } = ReleaseArtifacts.stage({
+            artifacts: JSON.parse(process.env.ARTIFACTS || '[]'),
+            workspace: process.env.GITHUB_WORKSPACE,
+            directory: process.env.DIRECTORY,
+            tempDirectory: process.env.RUNNER_TEMP,
+            tag: process.env.TAG,
+            runId: context.runId,
+            attempt: process.env.GITHUB_RUN_ATTEMPT,
+          });
+          core.setOutput('path', path);
+          core.setOutput('name', name);
     - name: Retain release files
       id: upload
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
