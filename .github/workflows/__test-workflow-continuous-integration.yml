@@ -46,12 +46,12 @@ jobs:
           PACKAGE_ID: ${{ needs.checks-disabled.outputs.package-artifact-id }}
         run: test -z "$BUILD_ID$PACKAGE_ID"
       - name: Assert - Download the retained build
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
         with:
           artifact-ids: ${{ needs.fixture.outputs.build-artifact-id }}
           path: ${{ runner.temp }}/build
       - name: Assert - Download the snapshot package
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
         with:
           artifact-ids: ${{ needs.fixture.outputs.package-artifact-id }}
           path: ${{ runner.temp }}/snapshot
