@@ -79,7 +79,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/setup-go@2024e7c48188c313b8dda2c217467197f62df5f2 # 2.0.0
+- uses: hoverkraft-tech/ci-github-go/actions/setup-go@020ae420e0b09b712fe2bacd5092a590d233b5ef # 2.0.1
   with:
     # Go module directory inside the checkout.
     # Default: `.`
