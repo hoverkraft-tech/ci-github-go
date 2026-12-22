@@ -57,7 +57,7 @@ on:
 permissions: {}
 jobs:
   prepare-package-release:
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/prepare-package-release.yml@020ae420e0b09b712fe2bacd5092a590d233b5ef # 2.0.1
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/prepare-package-release.yml@c6d466679c40ca5a64ca448ea58d662c1f151687 # 3.0.0
     permissions:
       contents: read
       pull-requests: read
