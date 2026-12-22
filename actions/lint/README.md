@@ -51,7 +51,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/lint@020ae420e0b09b712fe2bacd5092a590d233b5ef # 2.0.1
+- uses: hoverkraft-tech/ci-github-go/actions/lint@c6d466679c40ca5a64ca448ea58d662c1f151687 # 3.0.0
   with:
     # Go module directory.
     # Default: `.`
