@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Arrange - Check out the repository
@@ -21,9 +22,22 @@ jobs:
         with:
           working-directory: tests/go-project
       - name: Act - Audit project dependencies
+        id: audit
         uses: $/actions/audit
         with:
           working-directory: tests/go-project
+      - name: Assert - Download the audit report
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.audit.outputs.report-artifact-id }}
+          path: ${{ runner.temp }}/audit
+      - name: Assert - The audit retained only its findings
+        working-directory: ${{ runner.temp }}/audit
+        shell: bash
+        run: |
+          jq -e '.outcome == "success" and .errors == [] and .kinds == ["lint"] and
+            .project == "tests/go-project" and .reports[0].issues == 0' report.json
+          test "$(find native -type f -printf '%f')" = "1-govulncheck.sarif"
       - name: Assert - Dependency metadata is unchanged
         shell: bash
         working-directory: tests/go-project

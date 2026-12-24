@@ -9,8 +9,9 @@ description: |
   Pin a supported toolchain in the project. Explicit major/minor versions receive
   their latest patch releases.
 
-  Setup runs `go mod download`, `go mod verify` and `go mod tidy -diff`.
-  Metadata drift fails without rewriting files. `GOWORK=off` isolates the module
+  Setup runs `go mod download` and `go mod verify`. The default
+  [lint action](../lint/README.md) checks module tidiness and reports drift.
+  `GOWORK=off` isolates the module
   and `GOTOOLCHAIN=local` prevents a matrix entry silently switching compilers.
   Use a caller matrix over `working-directory` for repositories with several modules.
   Set `install-dependencies: "false"` for runtime-only jobs or caller-managed dependencies;
@@ -60,7 +61,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: validate
@@ -98,4 +99,3 @@ runs:
       run: |
         go mod download
         go mod verify
-        go mod tidy -diff

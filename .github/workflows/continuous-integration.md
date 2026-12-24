@@ -89,8 +89,8 @@ Each job targets one module. The setup action uses `go.mod` (including a
 toolchain in the project. Explicit matrix versions should use major/minor
 strings to receive their latest patch releases.
 
-Setup downloads and verifies modules and runs `go mod tidy -diff` without
-repairing metadata. `GOWORK=off` isolates the module, and `GOTOOLCHAIN=local`
+Setup downloads and verifies modules. Default lint owns `go mod tidy -diff`.
+`GOWORK=off` isolates the module, and `GOTOOLCHAIN=local`
 prevents a matrix entry silently switching compilers. Use a caller matrix
 over `working-directory` for repositories containing several modules.
 
@@ -99,7 +99,8 @@ rules in `.golangci.yml`; the default is the standard linter set. The
 pinned linter must support the chosen Go version. Tests use gotestsum with
 `-race`, `-count=1`, a five-minute package timeout and atomic coverage.
 Set `test: '{"race":false}'` when the runner cannot use the race detector.
-Audit uses the official govulncheck, including standard-library advisories.
+Audit reports reachable govulncheck findings under lint, including
+standard-library advisories. The scanner still fails on reachable vulnerabilities.
 
 Build checks all packages by default. To retain a binary:
 
@@ -143,13 +144,13 @@ Every runtime retains validated JUnit test results. Lint and coverage run once
 on the highest configured version; the default command disables instrumentation
 on other versions. Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 The test action converts its native profile to standard line coverage with gocover-cobertura.
-The lint and test actions validate their outputs and upload report artifacts,
+The lint, audit and test actions validate their outputs and retain reports,
 including after command failure. Missing or malformed required reports fail the action.
 
 The caller publishes these artifacts once with `publish-ci-reports.yml`.
 To send coverage to Coveralls, set `test-coverage-reporters: coveralls` on
 that publishing job. The Go test input `coverage` controls collection only.
-See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.2/.github/workflows/publish-ci-reports.md#consumer-workflow).
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/8.1.1/.github/workflows/publish-ci-reports.md#consumer-workflow).
 
 ### Permissions
 

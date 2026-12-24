@@ -37,6 +37,10 @@ The scan includes dependency and standard-library advisories for the selected
 Go toolchain. It requires network access to the current vulnerability database
 and propagates scanner failures. Dependency metadata is not rewritten.
 
+Reachable findings are retained as SARIF. The same scan supplies the text
+result and exit code.
+Publish the audit alongside other lint checks with Common's publish-ci-reports workflow.
+
 <!-- jscpd:ignore-start -->
 <!-- Shared setup and reporting guidance for standalone actions. -->
 
@@ -79,6 +83,13 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 <!-- secrets:end -->
 
 <!-- outputs:start -->
+
+## Outputs
+
+| **Output**               | **Description**                                         |
+| ------------------------ | ------------------------------------------------------- |
+| **`report-artifact-id`** | Audit report artifact ID for consolidated CI reporting. |
+
 <!-- outputs:end -->
 
 <!-- jscpd:ignore-end -->

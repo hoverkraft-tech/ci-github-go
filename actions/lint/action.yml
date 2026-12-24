@@ -4,8 +4,8 @@ description: |
   Check gofmt, module tidiness and golangci-lint v2 diagnostics.
 
   Run setup-go first. Project rules belong in .golangci.yml. All default checks
-  execute even after a failure; SARIF is written into a fresh CI_REPORTS_DIR.
-  Supported report files are discovered automatically.
+  execute even after a failure. The default checks retain formatting and module
+  diagnostics alongside golangci-lint SARIF without uploading source diffs.
   Custom commands must write the supported native reports under CI_REPORTS_DIR.
   Reports are validated after execution, including after
   failure. Call common publish-ci-reports once after all jobs for annotations and summaries.
@@ -24,8 +24,7 @@ inputs:
   command:
     description:
       Trusted Bash replacement for the default checks. Write supported
-      native reports under CI_REPORTS_DIR; test commands must honor
-      CI_TEST_COVERAGE.
+      native reports under CI_REPORTS_DIR.
     default: ""
 outputs:
   report-artifact-id:
@@ -35,7 +34,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: golangci
@@ -48,13 +47,17 @@ runs:
     - id: definition
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        COMMAND: ${{ inputs.command }}
         DIRECTORY: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         GOTOOLCHAIN: local
         GOWORK: off
       with:
         script: |
-          const reports = [{kind: 'lint'}];
+          const reports = process.env.COMMAND ? [{kind: 'lint'}] : [
+            {kind: 'lint', pattern: 'golangci-lint.sarif'},
+            {kind: 'lint', pattern: '*.rdjson', format: 'rdjson', optional: true},
+          ];
           const options = {cwd:process.env.WORKING_DIRECTORY,silent:true};
           const runtime = await exec.getExecOutput('go', ['env','GOVERSION'], options);
           const modulePath = await exec.getExecOutput('go', ['list','-m','-f','{{.Path}}'], options);
@@ -87,20 +90,32 @@ runs:
           exit
         fi
         status=0
+        unformatted=()
         # gofmt follows neither vendor trees nor symlinked directories.
         while IFS= read -r -d '' file; do
-          if [ -n "$(gofmt -l "$file")" ]; then
+          if ! result=$(gofmt -l "$file") || [[ -n "$result" ]]; then
+            unformatted+=("$file")
             echo "Formatting required: $file" >&2
             status=1
           fi
         done < <(find . -type d \( -name vendor -o -name .git -o -name .cache \) -prune -o -type f -name '*.go' -print0)
-        go mod tidy -diff || status=1
+        if (( ${#unformatted[@]} )); then
+          jq -n --args '{source: {name: "gofmt"}, diagnostics: [$ARGS.positional[] | {
+            message: "Run gofmt on this file.", severity: "ERROR", location: {path: .}
+          }]}' "${unformatted[@]}" > "$CI_REPORTS_DIR/gofmt.rdjson"
+        fi
+        if ! go mod tidy -diff; then
+          status=1
+          jq -n '{source: {name: "go mod tidy"}, diagnostics: [{
+            message: "Check go mod tidy -diff output.", severity: "ERROR", location: {path: "go.mod"}
+          }]}' > "$CI_REPORTS_DIR/tidy.rdjson"
+        fi
         golangci-lint run --timeout=5m --output.sarif.path="$CI_REPORTS_DIR/golangci-lint.sarif" || status=1
         exit "$status"
     - id: reports
       name: Prepare and retain reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}
