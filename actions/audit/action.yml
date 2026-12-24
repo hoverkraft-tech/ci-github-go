@@ -7,6 +7,10 @@ description: |
   Go toolchain. It requires network access to the current vulnerability database
   and propagates scanner failures. Dependency metadata is not rewritten.
 
+  Reachable findings are retained as SARIF. The same scan supplies the text
+  result and exit code.
+  Publish the audit alongside other lint checks with Common's publish-ci-reports workflow.
+
   <!-- jscpd:ignore-start -->
   <!-- Shared setup and reporting guidance for standalone actions. -->
 
@@ -23,11 +27,15 @@ inputs:
   working-directory:
     description: Go module directory.
     default: .
+outputs:
+  report-artifact-id:
+    description: Audit report artifact ID for consolidated CI reporting.
+    value: ${{ steps.reports.outputs.artifact-id }}
 runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: audit
@@ -38,4 +46,33 @@ runs:
         GOTOOLCHAIN: local
         GOWORK: "off"
       run: |
-        go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
+        stage=$(mktemp -d "$RUNNER_TEMP/go-audit.XXXXXXXX")
+        echo "stage=$stage" >> "$GITHUB_OUTPUT"
+        mkdir "$stage/reports"
+        GOBIN="$stage" go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
+        scanner="$stage/govulncheck"
+        "$scanner" -format=json ./... > "$stage/scan.json"
+        # SARIF also lists uncalled symbols. Keep only reachable findings.
+        "$scanner" -mode=convert -format=sarif < "$stage/scan.json" |
+          jq '.runs[].results |= ((. // []) | map(select(.level == "error")))' > "$stage/reports/govulncheck.sarif"
+        # Only the text formatter returns the scanner's failure status for findings.
+        "$scanner" -mode=convert < "$stage/scan.json"
+    - name: Retain govulncheck findings
+      id: reports
+      if: ${{ !cancelled() && steps.audit.outputs.stage != '' }}
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+      with:
+        directory: ${{ steps.audit.outputs.stage }}/reports
+        outcome: ${{ steps.audit.outcome }}
+        definition: |
+          {
+            "name": "govulncheck",
+            "project": ${{ toJSON(steps.directory.outputs.workspace-relative-path || '.') }},
+            "reports": [{"kind": "lint", "optional": ${{ steps.audit.outcome == 'failure' }}}]
+          }
+    - name: Clean audit files
+      if: ${{ always() && steps.audit.outputs.stage != '' }}
+      shell: bash
+      env:
+        STAGE: ${{ steps.audit.outputs.stage }}
+      run: rm -rf -- "$STAGE"

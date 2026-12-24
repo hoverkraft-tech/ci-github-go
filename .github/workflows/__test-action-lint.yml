@@ -28,7 +28,7 @@ jobs:
         with:
           working-directory: tests/go-project
       - name: Assert - Download the lint artifact by ID
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
         with:
           artifact-ids: ${{ steps.lint.outputs.report-artifact-id }}
           path: ${{ runner.temp }}/lint
@@ -41,3 +41,33 @@ jobs:
             [.reports[].kind] == ["lint"] and .reports[0].issues == 0
           ' report.json
           jq -e '.runs[0].results == []' native/1-golangci-lint.sarif
+
+      - name: Arrange - Introduce formatting and module drift
+        working-directory: tests/go-project
+        run: |
+          printf 'package main\nfunc ExampleDrift()int{return 1}\n' > drift.go
+          printf '\nrequire example.invalid/unused v1.2.3\n' >> go.mod
+      - name: Act - Run lint with multiple findings
+        id: drift
+        continue-on-error: true
+        uses: $/actions/lint
+        with:
+          working-directory: tests/go-project
+      - name: Assert - Download failed lint diagnostics
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.drift.outputs.report-artifact-id }}
+          path: ${{ runner.temp }}/drift
+      - name: Assert - Formatting and module drift survive failed lint
+        working-directory: ${{ runner.temp }}/drift
+        env:
+          OUTCOME: ${{ steps.drift.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          jq -e '.outcome == "failure" and .errors == []' report.json
+          jq -es '[.[].diagnostics[]? | select(.source.name == "gofmt" or .source.name == "go mod tidy") | .location.path] |
+            contains(["tests/go-project/drift.go", "tests/go-project/go.mod"])' lint-*.json
+      - name: Cleanup - Discard the verified failing fixture
+        uses: hoverkraft-tech/ci-github-common/actions/quality/discard-report-fixtures@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.drift.outputs.report-artifact-id }}
