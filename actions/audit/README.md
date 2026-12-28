@@ -60,7 +60,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-go/actions/audit@c6d466679c40ca5a64ca448ea58d662c1f151687 # 3.0.0
+- uses: hoverkraft-tech/ci-github-go/actions/audit@9c864c4fc1bfc054c966c609e29d36ebaeec8b71 # 3.1.0
   with:
     # Go module directory.
     # Default: `.`
