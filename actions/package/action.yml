@@ -102,7 +102,7 @@ runs:
       id: goreleaser
       uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
       with:
-        version: v2.20.6
+        version: v2.20.7
         workdir: ${{ inputs.working-directory }}
         args: >-
           release --clean --skip=publish --config "${{ steps.config.outputs.config }}"
