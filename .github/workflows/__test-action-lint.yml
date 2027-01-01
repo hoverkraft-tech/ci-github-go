@@ -28,7 +28,7 @@ jobs:
         with:
           working-directory: tests/go-project
       - name: Assert - Download the lint artifact by ID
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@a5818491c7501e5e7c8880ddeaf2722ee6d047c0 # 8.1.2
         with:
           artifact-ids: ${{ steps.lint.outputs.report-artifact-id }}
           path: ${{ runner.temp }}/lint
@@ -54,7 +54,7 @@ jobs:
         with:
           working-directory: tests/go-project
       - name: Assert - Download failed lint diagnostics
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@a5818491c7501e5e7c8880ddeaf2722ee6d047c0 # 8.1.2
         with:
           artifact-ids: ${{ steps.drift.outputs.report-artifact-id }}
           path: ${{ runner.temp }}/drift
@@ -68,6 +68,6 @@ jobs:
           jq -es '[.[].diagnostics[]? | select(.source.name == "gofmt" or .source.name == "go mod tidy") | .location.path] |
             contains(["tests/go-project/drift.go", "tests/go-project/go.mod"])' lint-*.json
       - name: Cleanup - Discard the verified failing fixture
-        uses: hoverkraft-tech/ci-github-common/actions/quality/discard-report-fixtures@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        uses: hoverkraft-tech/ci-github-common/actions/quality/discard-report-fixtures@a5818491c7501e5e7c8880ddeaf2722ee6d047c0 # 8.1.2
         with:
           artifact-ids: ${{ steps.drift.outputs.report-artifact-id }}
